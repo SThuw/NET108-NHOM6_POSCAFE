@@ -48,13 +48,13 @@ public static class DbInitializer
             new("p15", "Latte nghệ thuật", "espresso", null, 60000, "https://images.unsplash.com/photo-1534778101976-62847782c213?auto=format&fit=crop&w=800&q=85"),
             new("p16", "Cold Brew cam sả", "coldbrew", null, 45000, "https://images.unsplash.com/photo-1786783506828-d0f8b16e4fbd?auto=format&fit=crop&w=800&q=85"),
             // Non-Coffee: Matcha & Đá xay
-            new("p17", "Matcha Latte", "matcha", 65000, 55000, "https://images.unsplash.com/photo-1536256263959-770b48d82b0a?auto=format&fit=crop&w=800&q=85"),
-            new("p18", "Matcha Freeze", "matcha", 69000, 59000, "https://images.unsplash.com/photo-1749280447307-31a68eb38673?auto=format&fit=crop&w=800&q=85"),
-            new("p19", "Cacao sữa", "matcha", null, 49000, "https://images.unsplash.com/photo-1542990253-0d0f5be5f0ed?auto=format&fit=crop&w=800&q=85"),
+            new("p17", "Matcha Latte", "matcha", 65000, 55000, "https://images.unsplash.com/photo-1749280447307-31a68eb38673?auto=format&fit=crop&w=800&q=85"),
+            new("p18", "Matcha Freeze", "matcha", 69000, 59000, "/images/menu/matcha-freeze.png"),
+            new("p19", "Cacao sữa", "matcha", null, 49000, "/images/menu/cacao-sua.png"),
             // Non-Coffee: Trà sữa
             new("p20", "Trà sữa Oolong nướng", "milktea", 55000, 48000, "https://images.unsplash.com/photo-1692783029695-1956cd253e10?auto=format&fit=crop&w=800&q=85"),
-            new("p21", "Hồng trà Macchiato", "milktea", 52000, 45000, "https://images.unsplash.com/photo-1788016284566-c7f5d5dadc10?auto=format&fit=crop&w=800&q=85"),
-            new("p22", "Trà sữa lài", "milktea", null, 42000, "https://images.unsplash.com/photo-1575417634984-8e608b88a04b?auto=format&fit=crop&w=800&q=85"),
+            new("p21", "Hồng trà Macchiato", "milktea", 52000, 45000, "/images/menu/hong-tra-macchiato.png"),
+            new("p22", "Trà sữa lài", "milktea", null, 42000, "/images/menu/tra-sua-lai.png"),
             // Non-Coffee: Combo Tiết Kiệm (Deal Hời)
             new("p23", "Combo Bữa Sáng: Cafe Kem Trứng + Bánh Mì Chấm", "combo", 50000, 35000, "/images/kiosk/banner1.png"),
             new("p24", "Combo Deal Hời: Bánh Cuộn Trà Xanh + Matcha Đá Xay", "combo", 59000, 43000, "/images/kiosk/banner2.png"),
