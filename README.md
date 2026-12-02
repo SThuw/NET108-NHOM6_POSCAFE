@@ -1,4 +1,4 @@
-﻿# PolyCafe — Hệ thống Quản lý Bán hàng Quán Đồ uống (CafePOS)
+# PolyKaFé — Hệ thống Quản lý Bán hàng Quán Đồ uống (CafePOS)
 
 > **Môn học:** Dự án .NET 1 (NET108) — Cao đẳng FPT Polytechnic  
 > **Nhóm thực hiện:** Nhóm 6  
@@ -13,7 +13,7 @@
 
 ## 1. Giới thiệu dự án
 
-**PolyCafe (CafePOS Management)** là hệ thống phần mềm quản lý bán hàng quán cà phê và đồ uống, phục vụ cho cả quầy thu ngân (POS) và công tác quản trị thực đơn, nhân sự, bàn/thẻ định danh và lịch sử đơn hàng.
+**PolyKaFé (CafePOS Management)** là hệ thống phần mềm quản lý bán hàng quán cà phê và đồ uống, phục vụ cho cả quầy thu ngân (POS) và công tác quản trị thực đơn, nhân sự, bàn/thẻ định danh và lịch sử đơn hàng.
 
 Hệ thống được phát triển theo **Kiến trúc 3 Lớp (3-Layer Architecture)** kết hợp:
 - **Entity Framework Core 8 (Code First)** để khởi tạo và quản lý cấu trúc cơ sở dữ liệu trên SQL Server.
@@ -111,10 +111,15 @@ CafePOSManagement/
    - Giao diện Kiosk tự phục vụ: [http://localhost:5088/Kiosk](http://localhost:5088/Kiosk)
    - Giao diện Quản lý Đồ uống: [http://localhost:5088/Products](http://localhost:5088/Products)
    - Giao diện Quản lý Nhân sự: [http://localhost:5088/Employees](http://localhost:5088/Employees)
+   - Giao diện Thống kê Doanh thu (Lab 6): [http://localhost:5088/RevenueReport](http://localhost:5088/RevenueReport)
+   - Giao diện Top 5 Thức uống Bán chạy (Lab 6): [http://localhost:5088/TopSelling](http://localhost:5088/TopSelling)
 
 ---
 
 ## 5. Tài liệu và Báo cáo môn học
 - 📄 [Báo cáo thực hành Lab 3 (Code First, ADO.NET DBUtil)](docs/BAO_CAO_LAB3.md)
 - 📄 [Báo cáo thực hành Lab 5 (CRUD Đồ uống, Nhân sự, Email mật khẩu & Nghiên cứu OTP)](docs/BAO_CAO_LAB5.md)
+- 📄 [Báo cáo thực hành Lab 6 (Quản lý Hóa đơn, Thống kê Doanh thu, Top 5 Bán chạy & Biểu đồ Chart.js)](docs/BAO_CAO_LAB6.md)
+- 📄 [Báo cáo thực hành Lab 7 (Phân tích phạm vi, Test Plan, Test Case, Ghi nhận lỗi & Prompt AI)](docs/BAO_CAO_LAB7.md)
+- 📄 [Báo cáo thực hành Lab 8 (Danh mục tài liệu kỹ thuật, Kiến trúc MVC, Hướng dẫn cài đặt & Rà soát AI)](docs/BAO_CAO_LAB8.md)
 - 📄 [Tài liệu kiến trúc phân quyền & đăng nhập ASM1](docs/ASM1_DUC_AUTH_EMPLOYEES.md)

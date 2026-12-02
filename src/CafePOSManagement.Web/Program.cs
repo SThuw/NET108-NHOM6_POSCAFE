@@ -71,17 +71,43 @@ builder.Services.AddRateLimiter(options =>
         }));
 });
 
+var resolvedConnectionString = ResolveWorkingConnectionString(builder.Configuration.GetConnectionString("CafePos"));
+CafePOSManagement.Web.Utils.DBUtil.connString = resolvedConnectionString;
+
 builder.Services.AddDbContext<CafePosDbContext>(options =>
 {
-    var connectionString = builder.Configuration.GetConnectionString("CafePos");
-    if (string.IsNullOrWhiteSpace(connectionString))
+    options.UseSqlServer(resolvedConnectionString, sql => sql.EnableRetryOnFailure());
+});
+
+static string ResolveWorkingConnectionString(string? configured)
+{
+    var candidates = new List<string>();
+    if (!string.IsNullOrWhiteSpace(configured)) candidates.Add(configured);
+    candidates.Add("Server=(localdb)\\MSSQLLocalDB;Database=CafePOS;Integrated Security=True;TrustServerCertificate=True;");
+    candidates.Add("Server=.;Database=CafePOS;Integrated Security=True;TrustServerCertificate=True;");
+    candidates.Add("Server=.\\SQLEXPRESS;Database=CafePOS;Integrated Security=True;TrustServerCertificate=True;");
+    candidates.Add("Server=localhost\\SQLEXPRESS;Database=CafePOS;Integrated Security=True;TrustServerCertificate=True;");
+
+    foreach (var candidate in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
     {
-        connectionString = "Server=(localdb)\\MSSQLLocalDB;Database=CafePOS;Integrated Security=True;TrustServerCertificate=True;";
+        try
+        {
+            var csb = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(candidate)
+            {
+                InitialCatalog = "master",
+                ConnectTimeout = 2
+            };
+            using var conn = new Microsoft.Data.SqlClient.SqlConnection(csb.ConnectionString);
+            conn.Open();
+            return candidate;
+        }
+        catch { }
     }
 
-    CafePOSManagement.Web.Utils.DBUtil.connString = connectionString;
-    options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure());
-});
+    return string.IsNullOrWhiteSpace(configured)
+        ? "Server=(localdb)\\MSSQLLocalDB;Database=CafePOS;Integrated Security=True;TrustServerCertificate=True;"
+        : configured;
+}
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IPosService, PosService>();
@@ -130,6 +156,21 @@ using (var scope = app.Services.CreateScope())
     {
         var db = scope.ServiceProvider.GetRequiredService<CafePosDbContext>();
         try { db.Database.Migrate(); } catch { db.Database.EnsureCreated(); }
+
+        // Đảm bảo bảng Orders luôn có cột CreatedByUserId kể cả trên DB cũ
+        try
+        {
+            db.Database.ExecuteSqlRaw(@"
+IF COL_LENGTH('dbo.Orders', 'CreatedByUserId') IS NULL
+BEGIN
+    ALTER TABLE [Orders] ADD [CreatedByUserId] varchar(40) NULL;
+END
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Orders_CreatedByUserId' AND object_id = OBJECT_ID('dbo.Orders'))
+BEGIN
+    CREATE INDEX [IX_Orders_CreatedByUserId] ON [Orders] ([CreatedByUserId]);
+END");
+        }
+        catch { }
 
         // Tự động đồng bộ các Category mới (của Kha: matcha, milktea, combo) nếu DB chưa có
         var existingCatIds = db.Categories.Select(c => c.Id).ToHashSet();
