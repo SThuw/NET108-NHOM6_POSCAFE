@@ -81,6 +81,14 @@ builder.Services.AddDbContext<CafePosDbContext>(options =>
 
 static string ResolveWorkingConnectionString(string? configured)
 {
+    // Nếu cấu hình đã chỉ định tài khoản SQL Server từ xa (VD: Hosting/VPS Somee), dùng trực tiếp luôn
+    if (!string.IsNullOrWhiteSpace(configured) &&
+        (configured.Contains("user id=", StringComparison.OrdinalIgnoreCase) ||
+         configured.Contains("uid=", StringComparison.OrdinalIgnoreCase)))
+    {
+        return configured;
+    }
+
     var candidates = new List<string>();
     if (!string.IsNullOrWhiteSpace(configured)) candidates.Add(configured);
     candidates.Add("Server=(localdb)\\MSSQLLocalDB;Database=CafePOS;Integrated Security=True;TrustServerCertificate=True;");
