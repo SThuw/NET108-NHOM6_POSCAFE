@@ -1018,7 +1018,7 @@ namespace CafePOSManagement.Web.Data.Migrations
                             CategoryId = "matcha",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 11, 7, 8, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 7, 0, 0, 0)),
                             Description = "Matcha Latte — món đặc sắc của CafePOS.",
-                            ImageUrl = "https://images.unsplash.com/photo-1536256263959-770b48d82b0a?auto=format&fit=crop&w=800&q=85",
+                            ImageUrl = "https://images.unsplash.com/photo-1749280447307-31a68eb38673?auto=format&fit=crop&w=800&q=85",
                             IsAvailable = true,
                             Name = "Matcha Latte",
                             OriginalPrice = 65000m,
@@ -1030,7 +1030,7 @@ namespace CafePOSManagement.Web.Data.Migrations
                             CategoryId = "matcha",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 11, 7, 8, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 7, 0, 0, 0)),
                             Description = "Matcha Freeze — món đặc sắc của CafePOS.",
-                            ImageUrl = "https://images.unsplash.com/photo-1749280447307-31a68eb38673?auto=format&fit=crop&w=800&q=85",
+                            ImageUrl = "/images/menu/matcha-freeze.png",
                             IsAvailable = true,
                             Name = "Matcha Freeze",
                             OriginalPrice = 69000m,
@@ -1042,7 +1042,7 @@ namespace CafePOSManagement.Web.Data.Migrations
                             CategoryId = "matcha",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 11, 7, 8, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 7, 0, 0, 0)),
                             Description = "Cacao sữa — món đặc sắc của CafePOS.",
-                            ImageUrl = "https://images.unsplash.com/photo-1542990253-0d0f5be5f0ed?auto=format&fit=crop&w=800&q=85",
+                            ImageUrl = "/images/menu/cacao-sua.png",
                             IsAvailable = true,
                             Name = "Cacao sữa",
                             Price = 49000m
@@ -1065,7 +1065,7 @@ namespace CafePOSManagement.Web.Data.Migrations
                             CategoryId = "milktea",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 11, 7, 8, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 7, 0, 0, 0)),
                             Description = "Hồng trà Macchiato — món đặc sắc của CafePOS.",
-                            ImageUrl = "https://images.unsplash.com/photo-1788016284566-c7f5d5dadc10?auto=format&fit=crop&w=800&q=85",
+                            ImageUrl = "/images/menu/hong-tra-macchiato.png",
                             IsAvailable = true,
                             Name = "Hồng trà Macchiato",
                             OriginalPrice = 52000m,
@@ -1077,7 +1077,7 @@ namespace CafePOSManagement.Web.Data.Migrations
                             CategoryId = "milktea",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 11, 7, 8, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 7, 0, 0, 0)),
                             Description = "Trà sữa lài — món đặc sắc của CafePOS.",
-                            ImageUrl = "https://images.unsplash.com/photo-1575417634984-8e608b88a04b?auto=format&fit=crop&w=800&q=85",
+                            ImageUrl = "/images/menu/tra-sua-lai.png",
                             IsAvailable = true,
                             Name = "Trà sữa lài",
                             Price = 42000m
@@ -1332,4 +1332,3 @@ namespace CafePOSManagement.Web.Data.Migrations
         }
     }
 }
-
