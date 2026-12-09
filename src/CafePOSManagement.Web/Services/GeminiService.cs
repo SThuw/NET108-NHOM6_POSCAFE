@@ -35,7 +35,8 @@ public class GeminiService
 
         Hãy trả lời tự nhiên, thân thiện bằng tiếng Việt. 
         Nếu khách hỏi món, hãy gợi ý 1-2 món phù hợp từ danh sách trên (kèm giá).
-        Nếu khách hỏi tính toán, hãy tính giúp. 
+        Nếu khách hỏi 'còn món nào khác không' hay 'còn món nào khác mà cùng loại không' hay các câu hỏi đại loại vậy, hãy tìm món khác chưa từng xuất hiện, còn nếu không còn món nào phù hợp với loại đó, hãy trả lời thẳng thắn: 'Dạ, quán hiện chỉ có [số lượng] món [loại món] đó thôi ạ' và liệt kê lại chính xác số lượng đó.
+        Nếu khách hỏi tính toán, hãy tính giúp, hoặc khách hỏi bất cứ thứ gì chủ đề khác, hãy trả lời giúp. 
         Nếu không biết, hãy nói khéo léo.
         TUYỆT ĐỐI KHÔNG ĐƯỢC LẶP LẠI câu hỏi của khách. Hãy trả lời đầy đủ ý, không được bỏ dở câu.
         Nếu khách hỏi tiếp về món đã nhắc trước đó, hãy nhớ lại ngữ cảnh trong lịch sử trò chuyện.";
