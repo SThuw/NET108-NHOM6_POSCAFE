@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.AspNetCore.Mvc;
 using CafePOSManagement.Web.DAL;
 using Microsoft.AspNetCore.Authorization;
+using CafePOSManagement.Web.Services;
 
 namespace CafePOSManagement.Web.Controllers;
 
@@ -19,6 +20,12 @@ public class Lab3ViewModel
 [Authorize(Policy = "ManagerOnly")]
 public class Lab3Controller : Controller
 {
+    private readonly GeminiService _geminiService;
+
+    public Lab3Controller(GeminiService geminiService)
+    {
+        _geminiService = geminiService;
+    }
     [HttpGet]
     public IActionResult Index(int aiPage = 1)
     {
@@ -82,7 +89,7 @@ public IActionResult UpdateOrderStatus(long id, string newStatus)
 }
         [HttpPost]
     [IgnoreAntiforgeryToken]
-    public IActionResult SendAiMessage(string message)
+    public async Task<IActionResult> SendAiMessage(string message)
     {
         try
         {
@@ -100,120 +107,137 @@ public IActionResult UpdateOrderStatus(long id, string newStatus)
             var userMsgSql = "INSERT INTO AiMessages (SessionId, Role, Content, CreatedAt) VALUES (@1, 'user', @2, SYSDATETIMEOFFSET())";
             CafePOSManagement.Web.Utils.DBUtil.executeNonQuery(userMsgSql, new List<object> { sessionId, message });
 
-            // 3. Xử lý logic AI trả lời thông minh & an toàn (Null-safe)
+                        // 3. Xử lý logic AI trả lời thông minh & an toàn
             var products = ProductDAL.GetAll();
             string reply = "";
-            string lowerMsg = message.ToLower().Trim();
 
-            // Nhóm chào hỏi
-            if (lowerMsg.Contains("chào") || lowerMsg.Contains("chao") || lowerMsg.Contains("hello") || lowerMsg.Contains("hi") || lowerMsg.Contains("hí") || lowerMsg.Contains("hế lô"))
+            // --- BƯỚC 3.1: ƯU TIÊN GỌI GEMINI AI ---
+            var productListJson = System.Text.Json.JsonSerializer.Serialize(
+                products.Select(p => new { p.Name, p.Price, p.Description, p.CategoryName })
+            );
+            // Lấy lịch sử chat cũ của phiên hiện tại (tối đa 10 tin nhắn gần nhất)
+            var historySql = "SELECT TOP 10 Role, Content FROM AiMessages WHERE SessionId = @1 ORDER BY Id DESC";
+            var historyDt = CafePOSManagement.Web.Utils.DBUtil.queryDataTable(historySql, new List<object> { sessionId });
+            var chatHistory = new System.Text.StringBuilder();
+            foreach (System.Data.DataRow row in historyDt.Rows)
             {
-                reply = "Chào bạn! Mình là Trợ lý AI PolyCafe. Bạn muốn tìm đồ uống thanh mát, cà phê đậm đà hay các món bánh ăn kèm?";
+                string role = row["Role"].ToString() == "user" ? "Khách" : "Trợ lý";
+                chatHistory.AppendLine($"{role}: {row["Content"]}");
             }
-            // Nhóm hỏi BÁNH NGỌT / ĐỒ ĂN
-            else if (lowerMsg.Contains("bánh") || lowerMsg.Contains("banh") || lowerMsg.Contains("đồ ăn") || lowerMsg.Contains("do an") || lowerMsg.Contains("thức ăn") || lowerMsg.Contains("ăn kèm"))
+            string historyText = chatHistory.ToString();
+
+            string aiResponse = await _geminiService.GetAdviceAsync(message, productListJson, historyText);
+
+            // Nếu AI trả lời thành công (không chứa các từ báo lỗi) thì dùng luôn
+            if (!string.IsNullOrEmpty(aiResponse) && 
+                !aiResponse.Contains("Lỗi AI") && 
+                !aiResponse.Contains("quá tải") && 
+                !aiResponse.Contains("trục trặc"))
             {
-                var pastryItems = products.Where(p => 
-                    (p.CategoryName ?? "").ToLower().Contains("bánh") || 
-                    (p.CategoryName ?? "").ToLower().Contains("ăn") || 
-                    (p.Name ?? "").ToLower().Contains("bánh") || 
-                    (p.Name ?? "").ToLower().Contains("croissant") ||
-                    (p.Name ?? "").ToLower().Contains("quy")).Take(3).ToList();
-
-                if (pastryItems.Any())
-                    reply = "Dạ, quán có các món bánh thơm ngon ăn kèm sau đây ạ:\n" + string.Join("\n", pastryItems.Select(x => $"- {x.Name} ({x.Price:N0} đ): {x.Description}"));
-                else
-                    reply = "Dạ, hiện tại thực đơn bánh hôm nay đang cập nhật, bạn có muốn thử các món đồ uống của quán không?";
+                reply = aiResponse;
             }
-            // Nhóm hỏi ĐỒ UỐNG / NƯỚC UỐNG (Lọc bỏ triệt để các món bánh)
-            else if (lowerMsg.Contains("đồ uống") || lowerMsg.Contains("do uong") || lowerMsg.Contains("thức uống") || lowerMsg.Contains("thuc uong") || 
-                     lowerMsg.Contains("nước") || lowerMsg.Contains("nuoc") || lowerMsg.Contains("uống gì") || lowerMsg.Contains("uống"))
-            {
-                var drinkItems = products.Where(p => 
-                    !(p.CategoryName ?? "").ToLower().Contains("bánh") && 
-                    !(p.Name ?? "").ToLower().Contains("bánh") && 
-                    !(p.Name ?? "").ToLower().Contains("croissant") &&
-                    !(p.Name ?? "").ToLower().Contains("quy")).ToList();
-
-                if (lowerMsg.Contains("chua") || lowerMsg.Contains("ngọt") || lowerMsg.Contains("ngot") || lowerMsg.Contains("mát") || lowerMsg.Contains("mat") || lowerMsg.Contains("trà") || lowerMsg.Contains("tra"))
-                {
-                    var specificDrinks = drinkItems.Where(p => 
-                        (p.Name ?? "").ToLower().Contains("trà") || 
-                        (p.Name ?? "").ToLower().Contains("cam") || 
-                        (p.Name ?? "").ToLower().Contains("chanh") || 
-                        (p.Description ?? "").ToLower().Contains("chua") || 
-                        (p.Description ?? "").ToLower().Contains("mát")).Take(3).ToList();
-                    
-                    if (specificDrinks.Any()) drinkItems = specificDrinks;
-                }
-                else if (lowerMsg.Contains("cà phê") || lowerMsg.Contains("ca phe") || lowerMsg.Contains("cafe") || lowerMsg.Contains("coffee") || lowerMsg.Contains("đắng") || lowerMsg.Contains("tỉnh"))
-                {
-                    var coffeeDrinks = drinkItems.Where(p => 
-                        (p.CategoryName ?? "").ToLower().Contains("cà phê") || 
-                        (p.Name ?? "").ToLower().Contains("cà phê") || 
-                        (p.Name ?? "").ToLower().Contains("coffee")).Take(3).ToList();
-
-                    if (coffeeDrinks.Any()) drinkItems = coffeeDrinks;
-                }
-
-                reply = "Dạ, các món đồ uống bán chạy được yêu thích nhất tại PolyCafe gồm có:\n" + 
-                        string.Join("\n", drinkItems.Take(3).Select(x => $"- {x.Name} ({x.Price:N0} đ): {x.Description}"));
-            }
-            // Tìm kiếm linh hoạt theo từ khóa chấm điểm (Keyword Scoring)
+            // --- BƯỚC 3.2: FALLBACK (NẾU AI LỖI/HẾT TOKEN THÌ DÙNG LOGIC CỦA MÀY) ---
             else
             {
-                var stopWords = new HashSet<string> { "tôi", "mình", "muốn", "món", "nào", "cho", "có", "gì", "và", "là", "của", "những", "các", "một", "được", "hãy", "giúp", "với", "thì", "mà", "đang", "bạn", "ơi", "nhé", "ạ", "vâng", "dạ", "tao" };
-                var keywords = lowerMsg.Split(new[] { ' ', ',', '.', '?', '!', '-', '/', '\\', '"', '\'', ':', ';' }, StringSplitOptions.RemoveEmptyEntries)
-                    .Where(w => w.Length > 1 && !stopWords.Contains(w)).Distinct().ToList();
+                string lowerMsg = message.ToLower().Trim();
 
-                if (keywords.Any())
+                // Nhóm chào hỏi
+                if (lowerMsg.Contains("chào") || lowerMsg.Contains("chao") || lowerMsg.Contains("hello") || lowerMsg.Contains("hi") || lowerMsg.Contains("hí") || lowerMsg.Contains("hế lô"))
                 {
-                    var scoredProducts = products.Select(p => {
-                        int score = 0;
-                        string pName = (p.Name ?? "").ToLower();
-                        string pCat = (p.CategoryName ?? "").ToLower();
-                        string pDesc = (p.Description ?? "").ToLower();
+                    reply = "Chào bạn! Mình là Trợ lý AI PolyCafe. Bạn muốn tìm đồ uống thanh mát, cà phê đậm đà hay các món bánh ăn kèm?";
+                }
+                // Nhóm hỏi BÁNH NGỌT / ĐỒ ĂN
+                else if (lowerMsg.Contains("bánh") || lowerMsg.Contains("banh") || lowerMsg.Contains("đồ ăn") || lowerMsg.Contains("do an") || lowerMsg.Contains("thức ăn") || lowerMsg.Contains("ăn kèm"))
+                {
+                    var pastryItems = products.Where(p => 
+                        (p.CategoryName ?? "").ToLower().Contains("bánh") || 
+                        (p.CategoryName ?? "").ToLower().Contains("ăn") || 
+                        (p.Name ?? "").ToLower().Contains("bánh") || 
+                        (p.Name ?? "").ToLower().Contains("croissant") ||
+                        (p.Name ?? "").ToLower().Contains("quy")).Take(3).ToList();
 
-                        foreach (var kw in keywords) {
-                            if (pName.Contains(kw)) score += 3;
-                            if (pCat.Contains(kw)) score += 2;
-                            if (pDesc.Contains(kw)) score += 1;
-                        }
-                        return new { Product = p, Score = score };
-                    }).Where(x => x.Score > 0).OrderByDescending(x => x.Score).Take(3).ToList();
+                    if (pastryItems.Any())
+                        reply = "Dạ, quán có các món bánh thơm ngon ăn kèm sau đây ạ:\n" + string.Join("\n", pastryItems.Select(x => $"- {x.Name} ({x.Price:N0} đ): {x.Description}"));
+                    else
+                        reply = "Dạ, hiện tại thực đơn bánh hôm nay đang cập nhật, bạn có muốn thử các món đồ uống của quán không?";
+                }
+                // Nhóm hỏi ĐỒ UỐNG / NƯỚC UỐNG (Lọc bỏ triệt để các món bánh)
+                else if (lowerMsg.Contains("đồ uống") || lowerMsg.Contains("do uong") || lowerMsg.Contains("thức uống") || lowerMsg.Contains("thuc uong") || 
+                         lowerMsg.Contains("nước") || lowerMsg.Contains("nuoc") || lowerMsg.Contains("uống gì") || lowerMsg.Contains("uống"))
+                {
+                    var drinkItems = products.Where(p => 
+                        !(p.CategoryName ?? "").ToLower().Contains("bánh") && 
+                        !(p.Name ?? "").ToLower().Contains("bánh") && 
+                        !(p.Name ?? "").ToLower().Contains("croissant") &&
+                        !(p.Name ?? "").ToLower().Contains("quy")).ToList();
 
-                    if (scoredProducts.Any())
+                    if (lowerMsg.Contains("chua") || lowerMsg.Contains("ngọt") || lowerMsg.Contains("ngot") || lowerMsg.Contains("mát") || lowerMsg.Contains("mat") || lowerMsg.Contains("trà") || lowerMsg.Contains("tra"))
                     {
-                        reply = "Dạ, dựa trên yêu cầu của bạn, em xin gợi ý các món sau:\n" + 
-                                string.Join("\n", scoredProducts.Select(x => $"- {x.Product.Name} ({x.Product.Price:N0} đ): {x.Product.Description}"));
+                        var specificDrinks = drinkItems.Where(p => 
+                            (p.Name ?? "").ToLower().Contains("trà") || 
+                            (p.Name ?? "").ToLower().Contains("cam") || 
+                            (p.Name ?? "").ToLower().Contains("chanh") || 
+                            (p.Description ?? "").ToLower().Contains("chua") || 
+                            (p.Description ?? "").ToLower().Contains("mát")).Take(3).ToList();
+                        
+                        if (specificDrinks.Any()) drinkItems = specificDrinks;
+                    }
+                    else if (lowerMsg.Contains("cà phê") || lowerMsg.Contains("ca phe") || lowerMsg.Contains("cafe") || lowerMsg.Contains("coffee") || lowerMsg.Contains("đắng") || lowerMsg.Contains("tỉnh"))
+                    {
+                        var coffeeDrinks = drinkItems.Where(p => 
+                            (p.CategoryName ?? "").ToLower().Contains("cà phê") || 
+                            (p.Name ?? "").ToLower().Contains("cà phê") || 
+                            (p.Name ?? "").ToLower().Contains("coffee")).Take(3).ToList();
+
+                        if (coffeeDrinks.Any()) drinkItems = coffeeDrinks;
+                    }
+
+                    reply = "Dạ, các món đồ uống bán chạy được yêu thích nhất tại PolyCafe gồm có:\n" + 
+                            string.Join("\n", drinkItems.Take(3).Select(x => $"- {x.Name} ({x.Price:N0} đ): {x.Description}"));
+                }
+                // Tìm kiếm linh hoạt theo từ khóa chấm điểm (Keyword Scoring)
+                else
+                {
+                    var stopWords = new HashSet<string> { "tôi", "mình", "muốn", "món", "nào", "cho", "có", "gì", "và", "là", "của", "những", "các", "một", "được", "hãy", "giúp", "với", "thì", "mà", "đang", "bạn", "ơi", "nhé", "ạ", "vâng", "dạ", "tao" };
+                    var keywords = lowerMsg.Split(new[] { ' ', ',', '.', '?', '!', '-', '/', '\\', '"', '\'', ':', ';' }, StringSplitOptions.RemoveEmptyEntries)
+                        .Where(w => w.Length > 1 && !stopWords.Contains(w)).Distinct().ToList();
+
+                    if (keywords.Any())
+                    {
+                        var scoredProducts = products.Select(p => {
+                            int score = 0;
+                            string pName = (p.Name ?? "").ToLower();
+                            string pCat = (p.CategoryName ?? "").ToLower();
+                            string pDesc = (p.Description ?? "").ToLower();
+
+                            foreach (var kw in keywords) {
+                                if (pName.Contains(kw)) score += 3;
+                                if (pCat.Contains(kw)) score += 2;
+                                if (pDesc.Contains(kw)) score += 1;
+                            }
+                            return new { Product = p, Score = score };
+                        }).Where(x => x.Score > 0).OrderByDescending(x => x.Score).Take(3).ToList();
+
+                        if (scoredProducts.Any())
+                        {
+                            reply = "Dạ, dựa trên yêu cầu của bạn, em xin gợi ý các món sau:\n" + 
+                                    string.Join("\n", scoredProducts.Select(x => $"- {x.Product.Name} ({x.Product.Price:N0} đ): {x.Product.Description}"));
+                        }
+                        else
+                        {
+                            reply = "Dạ, hiện tại em chưa tìm thấy món thật sự khớp. Quán đang có các món đồ uống rất được yêu thích sau:\n" + 
+                                    string.Join("\n", products.Where(p => !(p.CategoryName ?? "").ToLower().Contains("bánh")).Take(3).Select(p => $"- {p.Name} ({p.Price:N0} đ)"));
+                        }
                     }
                     else
                     {
-                        reply = "Dạ, hiện tại em chưa tìm thấy món thật sự khớp. Quán đang có các món đồ uống rất được yêu thích sau:\n" + 
-                                string.Join("\n", products.Where(p => !(p.CategoryName ?? "").ToLower().Contains("bánh")).Take(3).Select(p => $"- {p.Name} ({p.Price:N0} đ)"));
+                        reply = "Chào bạn! Mình là Trợ lý AI của PolyCafe. Bạn muốn tìm đồ uống thanh mát, đậm vị cà phê hay bánh ngọt ăn kèm?";
                     }
                 }
-                else
-                {
-                    reply = "Chào bạn! Mình là Trợ lý AI của PolyCafe. Bạn muốn tìm đồ uống thanh mát, đậm vị cà phê hay bánh ngọt ăn kèm?";
-                }
+                
+
             }
 
-            // 4. LƯU TRẠNG THÁI NGỮ CẢNH (STATE STORE)
-            CafePOSManagement.Web.Utils.DBUtil.executeNonQuery("DELETE FROM AiStateStores WHERE SessionId = @1", new List<object> { sessionId });
-
-            string intent = "recommend_drink";
-            string preference = "drinks";
-
-            if (lowerMsg.Contains("bánh") || lowerMsg.Contains("banh") || lowerMsg.Contains("ăn")) { intent = "recommend_pastry"; preference = "pastry"; }
-            else if (lowerMsg.Contains("cà phê") || lowerMsg.Contains("ca phe") || lowerMsg.Contains("cafe")) { preference = "coffee"; }
-            else if (lowerMsg.Contains("chua") || lowerMsg.Contains("mát")) { preference = "refreshing"; }
-            else if (lowerMsg.Contains("combo")) { preference = "combo"; }
-
-            var stateSql = "INSERT INTO AiStateStores (SessionId, StateKey, StateValue, UpdatedAt) VALUES (@1, @2, @3, SYSDATETIMEOFFSET())";
-            CafePOSManagement.Web.Utils.DBUtil.executeNonQuery(stateSql, new List<object> { sessionId, "intent", intent });
-            CafePOSManagement.Web.Utils.DBUtil.executeNonQuery(stateSql, new List<object> { sessionId, "user_preference", preference });
-            CafePOSManagement.Web.Utils.DBUtil.executeNonQuery(stateSql, new List<object> { sessionId, "last_message_length", message.Length.ToString() });
 
             // 5. Lưu tin nhắn AI trả lời
             var aiMsgSql = "INSERT INTO AiMessages (SessionId, Role, Content, CreatedAt) VALUES (@1, 'assistant', @2, SYSDATETIMEOFFSET())";
