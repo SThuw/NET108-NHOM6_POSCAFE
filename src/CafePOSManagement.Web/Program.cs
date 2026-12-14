@@ -12,6 +12,7 @@ using CafePOSManagement.Web.DAL;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
+using CafePOSManagement.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -116,6 +117,8 @@ builder.Services.AddScoped<IPosService, PosService>();
 // Nếu muốn fallback in-memory, chú thích 2 dòng Db* bên dưới và bỏ chú thích 2 dòng ProductService/OrderService.
 builder.Services.AddScoped<IProductService, DbProductService>();
 builder.Services.AddScoped<IOrderService, DbOrderService>();
+builder.Services.AddHttpClient(); // Cần cho GeminiService
+builder.Services.AddScoped<GeminiService>(); // Đăng ký service AI
 // builder.Services.AddScoped<IProductService, ProductService>();   // in-memory fallback
 // builder.Services.AddScoped<IOrderService, OrderService>();       // in-memory fallback
 builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
