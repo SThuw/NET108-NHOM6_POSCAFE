@@ -1,0 +1,113 @@
+@model CafePOSManagement.Web.Models.ViewModels.RecipeIndexViewModel
+@{
+    ViewData["Title"] = "Quản lý công thức pha chế";
+    ViewData["PageClass"] = "management-page";
+}
+
+<div class="management-shell">
+    <div class="management-heading">
+        <div>
+            <p class="management-eyebrow">ĐỊNH LƯỢNG PHA CHẾ</p>
+            <h1>Quản lý công thức pha chế</h1>
+            <p>Cấu hình định lượng nguyên vật liệu cho từng món trong thực đơn để đồng bộ trừ kho.</p>
+        </div>
+        <a asp-controller="Products" asp-action="Index" class="btn btn-outline-secondary">Danh sách món</a>
+    </div>
+
+    <div class="management-stats" aria-label="Thống kê công thức">
+        <div><span>Tổng số món</span><strong>@Model.TotalProducts</strong></div>
+        <div><span>Đã có công thức</span><strong>@Model.ConfiguredCount</strong></div>
+        <div><span>Chưa có công thức</span><strong>@Model.MissingCount</strong></div>
+    </div>
+
+    <form method="get" class="management-filters" role="search">
+        <div>
+            <label for="recipe-search">Tên hoặc mã món</label>
+            <input id="recipe-search" name="search" value="@Model.Search" maxlength="100" class="form-control" type="search" placeholder="Tìm món hoặc mã (p1, p2...)" />
+        </div>
+        <div>
+            <label for="recipe-category">Danh mục</label>
+            <select id="recipe-category" name="categoryId" class="form-select">
+                <option value="">Tất cả danh mục</option>
+                @foreach (var category in Model.Categories)
+                {
+                    <option value="@category.Id" selected="@(Model.CategoryId == category.Id)">@category.Name</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label for="recipe-status">Trạng thái công thức</label>
+            <select id="recipe-status" name="status" class="form-select">
+                <option value="all" selected="@(Model.Status == "all")">Tất cả</option>
+                <option value="configured" selected="@(Model.Status == "configured")">Đã có công thức</option>
+                <option value="missing" selected="@(Model.Status == "missing")">Chưa có công thức</option>
+            </select>
+        </div>
+        <button class="btn btn-primary" type="submit">Lọc món</button>
+    </form>
+
+    <div class="management-table-wrap">
+        <div class="management-table-top">
+            <h2>Danh sách công thức theo món</h2>
+            <span>@Model.Products.Count kết quả</span>
+        </div>
+
+        @if (Model.Products.Count == 0)
+        {
+            <div class="management-empty">
+                <h3>Không tìm thấy món phù hợp</h3>
+                <p>Thử thay đổi từ khóa tìm kiếm, danh mục hoặc trạng thái công thức.</p>
+                <a asp-action="Index" class="btn btn-outline-secondary">Bỏ bộ lọc</a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table management-table align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Ảnh</th>
+                            <th scope="col">Mã món</th>
+                            <th scope="col">Tên món</th>
+                            <th scope="col">Danh mục</th>
+                            <th scope="col" class="text-end">Giá bán</th>
+                            <th scope="col">Công thức</th>
+                            <th scope="col">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var item in Model.Products)
+                    {
+                        var hasRecipe = item.IngredientCount > 0;
+                        <tr>
+                            <td data-label="Ảnh">
+                                <img class="management-thumb" src="@item.ImageUrl" data-image-fallback alt="@item.ProductName" loading="lazy" />
+                            </td>
+                            <td data-label="Mã món"><code>@item.ProductId</code></td>
+                            <td data-label="Tên món">
+                                <strong>@item.ProductName</strong>
+                                @if (!item.IsAvailable)
+                                {
+                                    <span class="badge bg-secondary ms-1">Ngừng bán</span>
+                                }
+                            </td>
+                            <td data-label="Danh mục">@item.CategoryName</td>
+                            <td data-label="Giá bán" class="text-end price-cell">@item.Price.ToString("N0") ₫</td>
+                            <td data-label="Công thức">
+                                <span class="status-pill @(hasRecipe ? "available" : "stopped")">
+                                    @(hasRecipe ? $"{item.IngredientCount} nguyên liệu" : "Chưa có công thức")
+                                </span>
+                            </td>
+                            <td data-label="Thao tác">
+                                <div class="row-actions">
+                                    <a asp-action="Manage" asp-route-productId="@item.ProductId" aria-label="Cấu hình công thức cho @item.ProductName">Cấu hình công thức</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

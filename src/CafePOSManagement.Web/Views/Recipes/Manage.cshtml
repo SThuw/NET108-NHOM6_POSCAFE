@@ -1,0 +1,193 @@
+@using System.Globalization
+@model CafePOSManagement.Web.Models.ViewModels.RecipeManageViewModel
+@{
+    ViewData["Title"] = $"Công thức · {Model.Product.Name}";
+    ViewData["PageClass"] = "management-page";
+}
+
+<div class="management-shell">
+    <div class="management-heading">
+        <div>
+            <p class="management-eyebrow">CẤU HÌNH CÔNG THỨC PHA CHẾ</p>
+            <h1>@Model.Product.Name</h1>
+            <p>
+                Mã món: <code>@Model.Product.Id</code>
+                @if (!string.IsNullOrEmpty(Model.CategoryName))
+                {
+                    <span> · Danh mục: <strong>@Model.CategoryName</strong></span>
+                }
+                <span> · Giá bán: <strong>@Model.Product.Price.ToString("N0") ₫</strong></span>
+            </p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">Quay lại danh sách</a>
+    </div>
+
+    @if (TempData["RecipeNotice"] is string notice)
+    {
+        <div class="alert alert-success" role="status">@notice</div>
+    }
+    @if (TempData["RecipeError"] is string error)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="management-table-wrap h-100">
+                <div class="management-table-top">
+                    <h2>Nguyên liệu trong công thức</h2>
+                    <span>@Model.Items.Count nguyên liệu</span>
+                </div>
+
+                @if (Model.Items.Count == 0)
+                {
+                    <div class="management-empty">
+                        <h3>Món này chưa có công thức</h3>
+                        <p>Hãy chọn nguyên liệu từ khung bên phải (hoặc tham khảo gợi ý chuẩn bên dưới) để thêm vào công thức.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table management-table align-middle">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Mã</th>
+                                    <th scope="col">Nguyên liệu</th>
+                                    <th scope="col">Đơn vị</th>
+                                    <th scope="col">Tồn kho</th>
+                                    <th scope="col" style="min-width: 210px;">Định lượng / 1 phần</th>
+                                    <th scope="col">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var item in Model.Items)
+                            {
+                                var ing = item.Ingredient;
+                                var ingName = ing?.Name ?? item.IngredientId;
+                                var ingCode = ing?.Code ?? item.IngredientId;
+                                var ingUnit = ing?.Unit ?? string.Empty;
+                                var qtyText = item.QuantityRequired.ToString("0.##", CultureInfo.InvariantCulture);
+
+                                <tr>
+                                    <td data-label="Mã"><code>@ingCode</code></td>
+                                    <td data-label="Nguyên liệu">
+                                        <strong>@ingName</strong>
+                                        @if (ing is not null && !ing.IsActive)
+                                        {
+                                            <span class="badge bg-secondary ms-1">Ngừng dùng</span>
+                                        }
+                                    </td>
+                                    <td data-label="Đơn vị">@ingUnit</td>
+                                    <td data-label="Tồn kho">@(ing is not null ? ing.StockQuantity.ToString("0.##") : "—") @ingUnit</td>
+                                    <td data-label="Định lượng">
+                                        <form asp-action="UpdateQuantity" method="post" class="d-flex align-items-center gap-2">
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <input type="hidden" name="productId" value="@Model.Product.Id" />
+                                            <input type="text"
+                                                   name="quantityRequiredRaw"
+                                                   value="@qtyText"
+                                                   inputmode="decimal"
+                                                   required
+                                                   class="form-control form-control-sm"
+                                                   aria-label="Định lượng @ingName"
+                                                   placeholder="VD: 25 hoặc 15.5" />
+                                            <button type="submit" class="btn btn-sm btn-primary">Lưu</button>
+                                        </form>
+                                    </td>
+                                    <td data-label="Thao tác">
+                                        <form asp-action="RemoveIngredient" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <input type="hidden" name="productId" value="@Model.Product.Id" />
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    onclick="return confirm('Xóa nguyên liệu này khỏi công thức?');"
+                                                    aria-label="Xóa @ingName khỏi công thức">Xóa</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-4 d-flex flex-column gap-4">
+            <section class="card border shadow-sm">
+                <div class="card-body">
+                    <h2 class="h5 mb-2">Thêm nguyên liệu mới</h2>
+                    <p class="text-muted small mb-3">Nhập định lượng dùng cho 1 ly / 1 phần thành phẩm (hỗ trợ dấu chấm <code>.</code> hoặc dấu phẩy <code>,</code>).</p>
+
+                    @if (Model.TotalActiveIngredients == 0)
+                    {
+                        <div class="alert alert-warning mb-0" role="status">
+                            Kho hiện chưa có nguyên liệu nào đang hoạt động trong bảng <code>Ingredients</code>. Vui lòng thêm nguyên liệu trước khi cấu hình công thức.
+                        </div>
+                    }
+                    else if (Model.AvailableIngredients.Count == 0)
+                    {
+                        <div class="alert alert-info mb-0" role="status">
+                            Món này đã được gắn đầy đủ tất cả nguyên liệu đang hoạt động trong kho. Bạn có thể điều chỉnh định lượng ở bảng bên trái.
+                        </div>
+                    }
+                    else
+                    {
+                        <form asp-action="AddIngredient" method="post" class="d-flex flex-column gap-3">
+                            <input type="hidden" name="ProductId" value="@Model.Product.Id" />
+                            <div>
+                                <label for="add-ingredient-id" class="form-label fw-semibold">Nguyên liệu</label>
+                                <select id="add-ingredient-id" name="IngredientId" class="form-select" required>
+                                    <option value="">-- Chọn nguyên liệu --</option>
+                                    @foreach (var option in Model.AvailableIngredients)
+                                    {
+                                        <option value="@option.Id">@option.DisplayText</option>
+                                    }
+                                </select>
+                            </div>
+                            <div>
+                                <label for="add-quantity-raw" class="form-label fw-semibold">Định lượng (0,01 – 100.000)</label>
+                                <input id="add-quantity-raw"
+                                       name="QuantityRequiredRaw"
+                                       type="text"
+                                       inputmode="decimal"
+                                       required
+                                       class="form-control"
+                                       placeholder="Ví dụ: 25 hoặc 15.5" />
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">+ Thêm vào công thức</button>
+                        </form>
+                    }
+                </div>
+            </section>
+
+            <section class="card border shadow-sm">
+                <div class="card-body">
+                    <h2 class="h5 mb-2">Gợi ý công thức chuẩn (1 ly / 1 phần)</h2>
+                    @if (Model.StandardSuggestion is { } suggestion)
+                    {
+                        <p class="text-muted small mb-3">Định lượng tham chiếu chuẩn cho <strong>@suggestion.ProductName</strong> (<code>@suggestion.ProductId</code>):</p>
+                        <ul class="list-group list-group-flush mb-0">
+                            @foreach (var row in suggestion.Items)
+                            {
+                                <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                                    <span>@row.IngredientName</span>
+                                    <span class="badge bg-light text-dark border">@row.AmountText</span>
+                                </li>
+                            }
+                        </ul>
+                        @if (!string.IsNullOrWhiteSpace(suggestion.Note))
+                        {
+                            <p class="text-muted small mt-3 mb-0"><em>Ghi chú: @suggestion.Note</em></p>
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-muted small mb-0">Món này chưa có định lượng mẫu trong bảng tham chiếu 25 món chuẩn. Vui lòng nhập định lượng thực tế của quán.</p>
+                    }
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
