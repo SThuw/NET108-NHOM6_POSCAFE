@@ -1,0 +1,89 @@
+@model IReadOnlyList<CafePOSManagement.Web.Models.Entities.Ingredient>
+@{
+    ViewData["Title"] = "Quản lý nguyên liệu";
+    ViewData["PageClass"] = "management-page";
+}
+<div class="management-shell">
+    <div class="management-heading">
+        <div>
+            <p class="management-eyebrow">KHO NGUYÊN VẬT LIỆU</p>
+            <h1>Quản lý nguyên liệu</h1>
+            <p class="text-muted">Theo dõi tồn kho, ngưỡng cảnh báo và nhập thêm nguyên liệu.</p>
+        </div>
+        <a asp-action="Create" class="btn btn-primary">+ Thêm nguyên liệu</a>
+    </div>
+
+    @if (TempData["IngredientNotice"] is string notice)
+    {
+        <div class="alert alert-success" role="status">@notice</div>
+    }
+    @if (TempData["IngredientError"] is string error)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <div class="management-table-wrap">
+        <div class="management-table-top">
+            <h2>Danh sách nguyên liệu</h2>
+            <span>@Model.Count nguyên liệu</span>
+        </div>
+        @if (Model.Count == 0)
+        {
+            <div class="management-empty">
+                <h3>Chưa có nguyên liệu nào</h3>
+                <p>Thêm nguyên liệu để bắt đầu theo dõi tồn kho.</p>
+                <a asp-action="Create" class="btn btn-primary">+ Thêm nguyên liệu</a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table management-table align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Mã</th>
+                            <th scope="col">Tên nguyên liệu</th>
+                            <th scope="col">Đơn vị</th>
+                            <th scope="col" class="text-end">Tồn kho</th>
+                            <th scope="col" class="text-end">Ngưỡng cảnh báo</th>
+                            <th scope="col">Trạng thái</th>
+                            <th scope="col">Nhập kho nhanh</th>
+                            <th scope="col">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var ingredient in Model)
+                    {
+                        var isLow = ingredient.StockQuantity <= ingredient.MinThreshold;
+                        <tr class="@(isLow ? ingredient.StockQuantity <= 0 ? "table-danger" : "table-warning" : "")">
+                            <td data-label="Mã"><code>@ingredient.Code</code></td>
+                            <td data-label="Tên nguyên liệu"><strong>@ingredient.Name</strong></td>
+                            <td data-label="Đơn vị">@ingredient.Unit</td>
+                            <td data-label="Tồn kho" class="text-end">
+                                <strong>@ingredient.StockQuantity.ToString("N2")</strong>
+                                @if (isLow)
+                                {
+                                    <span class="badge @(ingredient.StockQuantity <= 0 ? "bg-danger" : "bg-warning text-dark")">Sắp hết</span>
+                                }
+                            </td>
+                            <td data-label="Ngưỡng cảnh báo" class="text-end">@ingredient.MinThreshold.ToString("N2")</td>
+                            <td data-label="Trạng thái"><span class="status-pill @(ingredient.IsActive ? "available" : "stopped")">@(ingredient.IsActive ? "Hoạt động" : "Ngừng dùng")</span></td>
+                            <td data-label="Nhập kho nhanh">
+                                <form asp-action="ReceiveStock" asp-route-id="@ingredient.Id" method="post" class="d-flex gap-2">
+                                    <input type="number" name="amount" class="form-control" min="0.01" step="0.01" max="100000000" required aria-label="Số lượng nhập thêm cho @ingredient.Name" />
+                                    <button type="submit" class="btn btn-outline-primary text-nowrap">Nhập kho</button>
+                                </form>
+                            </td>
+                            <td data-label="Thao tác">
+                                <div class="row-actions">
+                                    <a asp-action="Edit" asp-route-id="@ingredient.Id" aria-label="Sửa nguyên liệu @ingredient.Name">Sửa</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
