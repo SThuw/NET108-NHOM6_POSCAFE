@@ -29,6 +29,9 @@ public class Ingredient
     [Range(0, 100000000, ErrorMessage = "Ngưỡng cảnh báo phải >= 0.")]
     public decimal MinThreshold { get; set; }
 
+    [Range(0, 100000000, ErrorMessage = "Giá nguyên liệu phải >= 0.")]
+    public decimal UnitPrice { get; set; }
+
     public bool IsActive { get; set; } = true;
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;

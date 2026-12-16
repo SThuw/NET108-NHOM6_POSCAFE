@@ -171,6 +171,7 @@ public sealed class CafePosDbContext(DbContextOptions<CafePosDbContext> options)
         ingredient.Property(x => x.Unit).HasMaxLength(30).IsRequired();
         ingredient.Property(x => x.StockQuantity).HasPrecision(18, 2);
         ingredient.Property(x => x.MinThreshold).HasPrecision(18, 2);
+        ingredient.Property(x => x.UnitPrice).HasPrecision(18, 2);
         ingredient.Property(x => x.CreatedAt).HasDefaultValueSql("SYSDATETIMEOFFSET()");
         ingredient.HasIndex(x => x.Code).IsUnique();
 
