@@ -3,6 +3,7 @@ using CafePOSManagement.Web.Models.ViewModels;
 using CafePOSManagement.Web.Services.Implementations;
 using CafePOSManagement.Web.Utils;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 
 var products = new ProductService();
 var orders = new OrderService(products, TimeProvider.System);
@@ -75,3 +76,12 @@ Reject(() => FileUtil.SaveImageAsync(new FormFile(new MemoryStream([1, 2, 3]), 0
 Reject(() => FileUtil.SaveImageAsync(new FormFile(new MemoryStream([1, 2, 3]), 0, 3, "image", "test.svg"), ".").GetAwaiter().GetResult(), "SVG upload rejected");
 Console.WriteLine($"ALL {passed} CHECKS PASSED");
 if (args.Contains("--lab3") || args.Contains("--database")) Lab3DalChecks.Run();
+if (args.Contains("--inventory"))
+{
+    var conn = Environment.GetEnvironmentVariable("ConnectionStrings__CafePos") ?? DBUtil.connString;
+    var options = new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<CafePOSManagement.Web.Data.CafePosDbContext>()
+        .UseSqlServer(conn)
+        .Options;
+    await using var db = new CafePOSManagement.Web.Data.CafePosDbContext(options);
+    await InventoryChecks.RunSelfContainedAsync(db, new InventoryService(db));
+}
