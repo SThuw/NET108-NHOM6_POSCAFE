@@ -1,0 +1,363 @@
+@model CafePOSManagement.Web.Controllers.InventoryReportViewModel
+@{
+    ViewData["Title"] = "Báo cáo & Lịch sử tồn kho";
+}
+
+<style>
+    .inv-page {
+        --inv-espresso: #4E342E;
+        --inv-caramel: #A16236;
+        --inv-cream: #FAF6F2;
+        --inv-border: #E8DED6;
+        --inv-danger: #C0392B;
+        --inv-success: #2E7D32;
+        background: var(--inv-cream);
+        padding: 28px 32px;
+        min-height: calc(100vh - 64px);
+    }
+
+    .inv-breadcrumb {
+        font-size: 13px;
+        color: #8A7A70;
+        margin-bottom: 6px;
+    }
+    .inv-breadcrumb a {
+        color: var(--inv-caramel);
+        text-decoration: none;
+    }
+    .inv-breadcrumb a:hover { text-decoration: underline; }
+    .inv-breadcrumb span.sep { margin: 0 6px; }
+
+    .inv-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        margin-bottom: 20px;
+    }
+    .inv-header h1 {
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--inv-espresso);
+        margin: 0 0 4px;
+    }
+    .inv-header p {
+        color: #8A7A70;
+        margin: 0;
+        font-size: 14px;
+    }
+
+    .inv-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+    .inv-kpi-card {
+        background: #fff;
+        border: 1px solid var(--inv-border);
+        border-radius: 14px;
+        padding: 18px 22px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .inv-kpi-label {
+        font-size: 12px;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: #8A7A70;
+        font-weight: 600;
+    }
+    .inv-kpi-value {
+        font-size: 32px;
+        font-weight: 700;
+        color: var(--inv-espresso);
+        line-height: 1.1;
+    }
+    .inv-kpi-value.danger { color: var(--inv-danger); }
+    .inv-kpi-value.success { color: var(--inv-success); }
+
+    .inv-card {
+        background: #fff;
+        border: 1px solid var(--inv-border);
+        border-radius: 14px;
+        overflow: hidden;
+        margin-bottom: 24px;
+    }
+    .inv-card-header {
+        padding: 18px 22px 12px;
+        border-bottom: 1px solid var(--inv-border);
+    }
+    .inv-card-header h2 {
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--inv-espresso);
+        margin: 0;
+    }
+    .inv-card-header p {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: #8A7A70;
+    }
+
+    .inv-filter-form {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr auto;
+        gap: 14px;
+        padding: 18px 22px;
+        align-items: end;
+    }
+    .inv-field label {
+        display: block;
+        font-size: 13px;
+        color: #6B5B51;
+        font-weight: 500;
+        margin-bottom: 6px;
+    }
+    .inv-field select,
+    .inv-field input[type="date"] {
+        width: 100%;
+        height: 42px;
+        padding: 0 12px;
+        border: 1px solid var(--inv-border);
+        border-radius: 10px;
+        background: #fff;
+        font-size: 14px;
+        color: #3E2E25;
+        outline: none;
+        transition: border-color .15s;
+    }
+    .inv-field select:focus,
+    .inv-field input[type="date"]:focus {
+        border-color: var(--inv-caramel);
+        box-shadow: 0 0 0 3px rgba(161, 98, 54, .12);
+    }
+    .inv-actions {
+        display: flex;
+        gap: 8px;
+    }
+    .inv-btn-primary {
+        height: 42px;
+        padding: 0 22px;
+        background: var(--inv-espresso);
+        color: #fff;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 14px;
+        cursor: pointer;
+        transition: background .15s;
+    }
+    .inv-btn-primary:hover { background: #3A2620; }
+    .inv-btn-ghost {
+        height: 42px;
+        padding: 0 18px;
+        background: transparent;
+        color: var(--inv-espresso);
+        border: 1px solid var(--inv-border);
+        border-radius: 10px;
+        font-weight: 500;
+        font-size: 14px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        cursor: pointer;
+    }
+    .inv-btn-ghost:hover { background: #F3ECE6; color: var(--inv-espresso); }
+
+    .inv-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+    .inv-table thead th {
+        text-align: left;
+        font-size: 11px;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: #8A7A70;
+        font-weight: 700;
+        padding: 12px 22px;
+        background: #FBF8F5;
+        border-bottom: 1px solid var(--inv-border);
+    }
+    .inv-table tbody td {
+        padding: 14px 22px;
+        border-bottom: 1px solid #F1E9E2;
+        color: #3E2E25;
+        vertical-align: middle;
+    }
+    .inv-table tbody tr:last-child td { border-bottom: none; }
+    .inv-table tbody tr:hover { background: #FDFAF7; }
+
+    .inv-ing-name {
+        font-weight: 600;
+        color: var(--inv-espresso);
+    }
+    .inv-ing-code {
+        font-size: 12px;
+        color: #9A8A80;
+        margin-top: 2px;
+    }
+
+    .inv-change {
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+    .inv-change.pos { color: var(--inv-success); }
+    .inv-change.neg { color: var(--inv-danger); }
+
+    .inv-empty {
+        text-align: center;
+        padding: 40px 20px;
+        color: #8A7A70;
+        font-size: 14px;
+    }
+
+    .inv-alert {
+        padding: 14px 18px;
+        border-radius: 12px;
+        font-size: 14px;
+        margin-bottom: 20px;
+    }
+    .inv-alert.danger {
+        background: #FDECEA;
+        border: 1px solid #F5C6C0;
+        color: var(--inv-danger);
+    }
+    .inv-alert.info {
+        background: #FFF6E9;
+        border: 1px solid #F2D9B3;
+        color: #8A5A1A;
+    }
+
+    @@media (max-width: 900px) {
+        .inv-filter-form { grid-template-columns: 1fr; }
+        .inv-actions { justify-content: flex-end; }
+        .inv-kpi-grid { grid-template-columns: 1fr; }
+    }
+</style>
+
+<div class="inv-page">
+    <nav class="inv-breadcrumb" aria-label="Breadcrumb">
+        <a asp-controller="Lab3" asp-action="Index">PolyKafé</a>
+        <span class="sep">/</span>
+        <span>Quản lý</span>
+        <span class="sep">/</span>
+        <span>Báo cáo kho</span>
+    </nav>
+
+    <div class="inv-header">
+        <div>
+            <h1>Báo cáo &amp; Lịch sử tồn kho</h1>
+            <p>Tổng quan nguyên liệu và biến động nhập/xuất kho.</p>
+        </div>
+    </div>
+
+    <div class="inv-kpi-grid">
+        <div class="inv-kpi-card">
+            <span class="inv-kpi-label">Tổng số nguyên liệu</span>
+            <span class="inv-kpi-value">@Model.TotalIngredientCount</span>
+        </div>
+        <div class="inv-kpi-card">
+            <span class="inv-kpi-label">Nguyên liệu dưới ngưỡng cảnh báo</span>
+            <span class="inv-kpi-value @(Model.LowStockCount > 0 ? "danger" : "success")">
+                @Model.LowStockCount
+            </span>
+        </div>
+    </div>
+
+    <div class="inv-card">
+        <div class="inv-card-header">
+            <h2>Bộ lọc</h2>
+            <p>Chọn nguyên liệu và khoảng ngày để xem lịch sử biến động.</p>
+        </div>
+        <form class="inv-filter-form" method="get" asp-controller="InventoryReport" asp-action="Index">
+            <div class="inv-field">
+                <label for="inv-ingredient">Nguyên liệu</label>
+                <select id="inv-ingredient" name="ingredientId">
+                    <option value="">-- Tất cả nguyên liệu --</option>
+                    @foreach (var opt in Model.IngredientOptions)
+                    {
+                        <option value="@opt.Id" selected="@(opt.Id == Model.SelectedIngredientId)">
+                            @opt.Name (@opt.Code - @opt.Unit)
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="inv-field">
+                <label for="inv-from">Từ ngày</label>
+                <input id="inv-from" type="date" name="fromDate" value="@Model.FromDate" />
+            </div>
+            <div class="inv-field">
+                <label for="inv-to">Đến ngày</label>
+                <input id="inv-to" type="date" name="toDate" value="@Model.ToDate" />
+            </div>
+            <div class="inv-actions">
+                <button type="submit" class="inv-btn-primary">Lọc</button>
+                <a asp-controller="InventoryReport" asp-action="Index" class="inv-btn-ghost">Xóa lọc</a>
+            </div>
+        </form>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Message))
+    {
+        <div class="inv-alert @(Model.InvalidRange ? "danger" : "info")" role="alert">
+            @Model.Message
+        </div>
+    }
+
+    <div class="inv-card">
+        <div class="inv-card-header">
+            <h2>Lịch sử biến động kho</h2>
+            <p>Hiển thị tối đa 200 bản ghi mới nhất.</p>
+        </div>
+        <div class="table-responsive">
+            <table class="inv-table">
+                <thead>
+                    <tr>
+                        <th>Nguyên liệu</th>
+                        <th>Đơn vị</th>
+                        <th style="text-align:right">Biến động</th>
+                        <th>Lý do</th>
+                        <th>Người thao tác</th>
+                        <th>Thời gian</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Logs.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="6">
+                                <div class="inv-empty">Không có dữ liệu biến động kho.</div>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var log in Model.Logs)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="inv-ing-name">@log.IngredientName</div>
+                                    <div class="inv-ing-code">@log.IngredientCode</div>
+                                </td>
+                                <td>@log.Unit</td>
+                                <td style="text-align:right">
+                                    <span class="inv-change @(log.ChangeAmount >= 0 ? "pos" : "neg")">
+                                        @(log.ChangeAmount >= 0 ? "+" : "")@log.ChangeAmount.ToString("N2")
+                                    </span>
+                                </td>
+                                <td>@log.Reason</td>
+                                <td>@(log.CreatedByUserName ?? "—")</td>
+                                <td class="text-nowrap">
+                                    @log.CreatedAt.ToOffset(TimeSpan.FromHours(7)).ToString("dd/MM/yyyy HH:mm")
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
