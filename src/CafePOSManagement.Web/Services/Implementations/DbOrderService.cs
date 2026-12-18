@@ -13,7 +13,11 @@ namespace CafePOSManagement.Web.Services.Implementations;
 /// - Preview: tính tạm tính, không lưu.
 /// - Checkout: dùng transaction + unique index trên RequestId để chống gửi trùng.
 /// </summary>
-public sealed class DbOrderService(CafePosDbContext db, IProductService products, TimeProvider clock) : IOrderService
+public sealed class DbOrderService(
+    CafePosDbContext db,
+    IProductService products,
+    TimeProvider clock,
+    IInventoryService? inventoryService = null) : IOrderService
 {
     private static readonly decimal[] TaxRates = [0, 5, 8, 10];
 
@@ -103,6 +107,21 @@ public sealed class DbOrderService(CafePosDbContext db, IProductService products
 
                 db.Orders.Add(entity);
                 db.SaveChanges();
+
+                if (inventoryService is not null)
+                {
+                    try
+                    {
+                        inventoryService.DeductIngredientsForOrderAsync(entity.Id, createdByUserId)
+                            .GetAwaiter()
+                            .GetResult();
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        throw new ValidationException(ex.Message);
+                    }
+                }
+
                 transaction.Commit();
                 return entity;
             }

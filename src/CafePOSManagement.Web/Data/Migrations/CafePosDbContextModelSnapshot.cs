@@ -508,6 +508,99 @@ namespace CafePOSManagement.Web.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CafePOSManagement.Web.Models.Entities.Ingredient", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetimeoffset")
+                        .HasDefaultValueSql("SYSDATETIMEOFFSET()");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("MinThreshold")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .UseCollation("Latin1_General_100_CI_AI");
+
+                    b.Property<decimal>("StockQuantity")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Ingredients", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Ingredients_Stock", "[StockQuantity] >= 0");
+
+                            t.HasCheckConstraint("CK_Ingredients_Threshold", "[MinThreshold] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("CafePOSManagement.Web.Models.Entities.InventoryLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("ChangeAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetimeoffset")
+                        .HasDefaultValueSql("SYSDATETIMEOFFSET()");
+
+                    b.Property<string>("CreatedByUserId")
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("IngredientId")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IngredientId");
+
+                    b.ToTable("InventoryLogs", (string)null);
+                });
+
             modelBuilder.Entity("CafePOSManagement.Web.Models.Entities.Order", b =>
                 {
                     b.Property<long>("Id")
@@ -1120,6 +1213,43 @@ namespace CafePOSManagement.Web.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CafePOSManagement.Web.Models.Entities.ProductRecipe", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("IngredientId")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("ProductId")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<decimal>("QuantityRequired")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IngredientId");
+
+                    b.HasIndex("ProductId", "IngredientId")
+                        .IsUnique();
+
+                    b.ToTable("ProductRecipes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductRecipes_Qty", "[QuantityRequired] > 0");
+                        });
+                });
+
             modelBuilder.Entity("CafePOSManagement.Web.Models.Entities.User", b =>
                 {
                     b.Property<string>("Id")
@@ -1255,6 +1385,17 @@ namespace CafePOSManagement.Web.Data.Migrations
                     b.Navigation("Session");
                 });
 
+            modelBuilder.Entity("CafePOSManagement.Web.Models.Entities.InventoryLog", b =>
+                {
+                    b.HasOne("CafePOSManagement.Web.Models.Entities.Ingredient", "Ingredient")
+                        .WithMany("Logs")
+                        .HasForeignKey("IngredientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Ingredient");
+                });
+
             modelBuilder.Entity("CafePOSManagement.Web.Models.Entities.Order", b =>
                 {
                     b.HasOne("CafePOSManagement.Web.Models.Entities.User", "CreatedByUser")
@@ -1302,6 +1443,25 @@ namespace CafePOSManagement.Web.Data.Migrations
                     b.Navigation("Category");
                 });
 
+            modelBuilder.Entity("CafePOSManagement.Web.Models.Entities.ProductRecipe", b =>
+                {
+                    b.HasOne("CafePOSManagement.Web.Models.Entities.Ingredient", "Ingredient")
+                        .WithMany("Recipes")
+                        .HasForeignKey("IngredientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CafePOSManagement.Web.Models.Entities.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Ingredient");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("CafePOSManagement.Web.Models.Entities.AiSession", b =>
                 {
                     b.Navigation("Messages");
@@ -1317,6 +1477,13 @@ namespace CafePOSManagement.Web.Data.Migrations
             modelBuilder.Entity("CafePOSManagement.Web.Models.Entities.Discount", b =>
                 {
                     b.Navigation("Orders");
+                });
+
+            modelBuilder.Entity("CafePOSManagement.Web.Models.Entities.Ingredient", b =>
+                {
+                    b.Navigation("Logs");
+
+                    b.Navigation("Recipes");
                 });
 
             modelBuilder.Entity("CafePOSManagement.Web.Models.Entities.Order", b =>

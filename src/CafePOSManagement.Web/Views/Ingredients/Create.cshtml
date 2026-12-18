@@ -1,0 +1,61 @@
+@model CafePOSManagement.Web.Models.Entities.Ingredient
+@{
+    ViewData["Title"] = "Thêm nguyên liệu";
+    ViewData["PageClass"] = "management-page";
+}
+<div class="management-shell">
+    <div class="management-heading">
+        <div>
+            <p class="management-eyebrow">KHO NGUYÊN VẬT LIỆU</p>
+            <h1>Thêm nguyên liệu</h1>
+            <p class="text-muted">Khai báo nguyên liệu và số lượng tồn ban đầu.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">Về danh sách</a>
+    </div>
+
+    <div class="management-card form-shell mx-auto">
+        <form asp-action="Create" method="post" data-disable-on-submit class="management-form">
+            <div asp-validation-summary="All" class="alert alert-danger" role="alert" style="@(ViewData.ModelState.IsValid ? "display:none" : "")"></div>
+            <div class="form-grid">
+                <div>
+                    <label asp-for="Code" class="form-label">Mã nguyên liệu <span class="text-danger" aria-hidden="true">*</span></label>
+                    <input asp-for="Code" class="form-control" maxlength="40" required placeholder="Ví dụ: CF-HAT" />
+                    <span asp-validation-for="Code" class="field-error"></span>
+                </div>
+                <div>
+                    <label asp-for="Name" class="form-label">Tên nguyên liệu <span class="text-danger" aria-hidden="true">*</span></label>
+                    <input asp-for="Name" class="form-control" maxlength="150" required placeholder="Ví dụ: Cà phê hạt" />
+                    <span asp-validation-for="Name" class="field-error"></span>
+                </div>
+                <div>
+                    <label asp-for="Unit" class="form-label">Đơn vị tính <span class="text-danger" aria-hidden="true">*</span></label>
+                    <input asp-for="Unit" class="form-control" maxlength="30" required placeholder="Ví dụ: g, ml, cái" />
+                    <span asp-validation-for="Unit" class="field-error"></span>
+                </div>
+                <div>
+                    <label asp-for="StockQuantity" class="form-label">Tồn kho ban đầu</label>
+                    <input asp-for="StockQuantity" class="form-control" type="number" min="0" max="100000000" step="0.01" />
+                    <span asp-validation-for="StockQuantity" class="field-error"></span>
+                </div>
+                <div>
+                    <label asp-for="MinThreshold" class="form-label">Ngưỡng cảnh báo</label>
+                    <input asp-for="MinThreshold" class="form-control" type="number" min="0" max="100000000" step="0.01" />
+                    <span asp-validation-for="MinThreshold" class="field-error"></span>
+                </div>
+                <div>
+                    <label asp-for="UnitPrice" class="form-label">Giá sỉ / đơn vị (₫)</label>
+                    <input asp-for="UnitPrice" class="form-control" type="number" min="0" max="100000000" step="1" placeholder="Ví dụ: 180" />
+                    <span asp-validation-for="UnitPrice" class="field-error"></span>
+                </div>
+                <div class="form-check align-self-end">
+                    <input asp-for="IsActive" class="form-check-input" />
+                    <label asp-for="IsActive" class="form-check-label">Đang hoạt động</label>
+                </div>
+            </div>
+            <div class="form-actions mt-4 pt-3 border-top d-flex gap-2 justify-content-end">
+                <a asp-action="Index" class="btn btn-outline-secondary">Hủy bỏ</a>
+                <button type="submit" class="btn btn-primary" data-saving-label="Đang lưu...">Lưu nguyên liệu</button>
+            </div>
+        </form>
+    </div>
+</div>

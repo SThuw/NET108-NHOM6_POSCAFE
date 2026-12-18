@@ -12,6 +12,7 @@ using CafePOSManagement.Web.DAL;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
+using CafePOSManagement.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -124,6 +125,9 @@ builder.Services.AddScoped<IPosService, PosService>();
 // Nếu muốn fallback in-memory, chú thích 2 dòng Db* bên dưới và bỏ chú thích 2 dòng ProductService/OrderService.
 builder.Services.AddScoped<IProductService, DbProductService>();
 builder.Services.AddScoped<IOrderService, DbOrderService>();
+builder.Services.AddScoped<IInventoryService, InventoryService>();
+builder.Services.AddHttpClient(); // Cần cho GeminiService
+builder.Services.AddScoped<GeminiService>(); // Đăng ký service AI
 // builder.Services.AddScoped<IProductService, ProductService>();   // in-memory fallback
 // builder.Services.AddScoped<IOrderService, OrderService>();       // in-memory fallback
 builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
@@ -195,7 +199,18 @@ END");
         }
         db.SaveChanges();
 
-        // Tự động đồng bộ các Product mới (của Kha: p17 - p24) nếu DB chưa có
+        // Đảm bảo bảng Ingredients luôn có cột UnitPrice kể cả trên DB cũ
+        try
+        {
+            db.Database.ExecuteSqlRaw(@"
+IF COL_LENGTH('dbo.Ingredients', 'UnitPrice') IS NULL
+BEGIN
+    ALTER TABLE [Ingredients] ADD [UnitPrice] decimal(18,2) NOT NULL CONSTRAINT [DF_Ingredients_UnitPrice] DEFAULT (0);
+END");
+        }
+        catch { }
+
+        // Tự động đồng bộ các Product mới (của Kha: p17 - p25) nếu DB chưa có
         var existingProdIds = db.Products.Select(p => p.Id).ToHashSet();
         var newProducts = new[]
         {
@@ -205,8 +220,9 @@ END");
             new Product("p20", "Trà sữa Oolong nướng", "milktea", 65000, 59000, "https://images.unsplash.com/photo-1558857563-b371033fe7cf?auto=format&fit=crop&w=800&q=85") { IsAvailable = true, Description = "Trà sữa Oolong nướng — món đặc sắc của CafePOS." },
             new Product("p21", "Hồng trà Macchiato", "milktea", 70000, 65000, "/images/menu/hong-tra-macchiato.png") { IsAvailable = true, Description = "Hồng trà Macchiato — món đặc sắc của CafePOS." },
             new Product("p22", "Trà sữa lài", "milktea", 60000, 55000, "/images/menu/tra-sua-lai.png") { IsAvailable = true, Description = "Trà sữa lài — món đặc sắc của CafePOS." },
-            new Product("p23", "Combo Sáng: Cà phê + Bánh croissant", "combo", 95000, 79000, "https://images.unsplash.com/photo-1498804103079-a6351b050096?auto=format&fit=crop&w=800&q=85") { IsAvailable = true, Description = "Combo Sáng: Cà phê + Bánh croissant — combo Deal Hời." },
-            new Product("p24", "Combo Trà chiều: Trà đào + Bánh", "combo", 95000, 79000, "https://images.unsplash.com/photo-1507133750040-4a8f57021571?auto=format&fit=crop&w=800&q=85") { IsAvailable = true, Description = "Combo Trà chiều: Trà đào + Bánh — combo Deal Hời." }
+            new Product("p23", "Combo Bữa Sáng: Cafe Kem Trứng + Bánh Mì Chấm", "combo", 50000, 35000, "/images/kiosk/banner1.png") { IsAvailable = true, Description = "Combo Bữa Sáng: Cafe Kem Trứng + Bánh Mì Chấm — món đặc sắc của CafePOS." },
+            new Product("p24", "Combo Deal Hời: Bánh Cuộn Trà Xanh + Matcha Đá Xay", "combo", 59000, 43000, "/images/kiosk/banner2.png") { IsAvailable = true, Description = "Combo Deal Hời: Bánh Cuộn Trà Xanh + Matcha Đá Xay — món đặc sắc của CafePOS." },
+            new Product("p25", "Combo Deal Sốc: Trà Sữa Ô Lông + Bánh Croissant Trứng Muối", "combo", 65000, 45000, "/images/kiosk/banner3.png") { IsAvailable = true, Description = "Combo Deal Sốc: Trà Sữa Ô Lông + Bánh Croissant Trứng Muối — món đặc sắc của CafePOS." }
         };
         foreach (var prod in newProducts)
         {
@@ -214,6 +230,9 @@ END");
                 db.Products.Add(prod);
         }
         db.SaveChanges();
+
+        // Nạp nguyên liệu (giá sỉ VN) và công thức chuẩn 25 món
+        InventorySeeder.SeedAsync(db).GetAwaiter().GetResult();
     }
     catch (Exception ex)
     {

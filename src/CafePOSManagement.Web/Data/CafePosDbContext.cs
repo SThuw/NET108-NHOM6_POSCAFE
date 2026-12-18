@@ -16,6 +16,9 @@ public sealed class CafePosDbContext(DbContextOptions<CafePosDbContext> options)
     public DbSet<AiSession> AiSessions => Set<AiSession>();
     public DbSet<AiMessage> AiMessages => Set<AiMessage>();
     public DbSet<AiStateStore> AiStateStores => Set<AiStateStore>();
+    public DbSet<Ingredient> Ingredients => Set<Ingredient>();
+    public DbSet<ProductRecipe> ProductRecipes => Set<ProductRecipe>();
+    public DbSet<InventoryLog> InventoryLogs => Set<InventoryLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -154,6 +157,43 @@ public sealed class CafePosDbContext(DbContextOptions<CafePosDbContext> options)
         aiState.Property(x => x.UpdatedAt).HasDefaultValueSql("SYSDATETIMEOFFSET()");
         aiState.HasOne(x => x.Session).WithMany(x => x.States).HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Cascade);
         aiState.HasIndex(x => new { x.SessionId, x.StateKey }).IsUnique();
+
+        var ingredient = modelBuilder.Entity<Ingredient>();
+        ingredient.ToTable("Ingredients", table =>
+        {
+            table.HasCheckConstraint("CK_Ingredients_Stock", "[StockQuantity] >= 0");
+            table.HasCheckConstraint("CK_Ingredients_Threshold", "[MinThreshold] >= 0");
+        });
+        ingredient.HasKey(x => x.Id);
+        ingredient.Property(x => x.Id).HasMaxLength(40).IsUnicode(false).ValueGeneratedNever();
+        ingredient.Property(x => x.Code).HasMaxLength(40).IsUnicode(false).IsRequired();
+        ingredient.Property(x => x.Name).HasMaxLength(150).UseCollation("Latin1_General_100_CI_AI").IsRequired();
+        ingredient.Property(x => x.Unit).HasMaxLength(30).IsRequired();
+        ingredient.Property(x => x.StockQuantity).HasPrecision(18, 2);
+        ingredient.Property(x => x.MinThreshold).HasPrecision(18, 2);
+        ingredient.Property(x => x.UnitPrice).HasPrecision(18, 2);
+        ingredient.Property(x => x.CreatedAt).HasDefaultValueSql("SYSDATETIMEOFFSET()");
+        ingredient.HasIndex(x => x.Code).IsUnique();
+
+        var recipe = modelBuilder.Entity<ProductRecipe>();
+        recipe.ToTable("ProductRecipes", table => table.HasCheckConstraint("CK_ProductRecipes_Qty", "[QuantityRequired] > 0"));
+        recipe.HasKey(x => x.Id);
+        recipe.Property(x => x.ProductId).HasMaxLength(40).IsUnicode(false).IsRequired();
+        recipe.Property(x => x.IngredientId).HasMaxLength(40).IsUnicode(false).IsRequired();
+        recipe.Property(x => x.QuantityRequired).HasPrecision(18, 2);
+        recipe.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
+        recipe.HasOne(x => x.Ingredient).WithMany(x => x.Recipes).HasForeignKey(x => x.IngredientId).OnDelete(DeleteBehavior.Restrict);
+        recipe.HasIndex(x => new { x.ProductId, x.IngredientId }).IsUnique();
+
+        var invLog = modelBuilder.Entity<InventoryLog>();
+        invLog.ToTable("InventoryLogs");
+        invLog.HasKey(x => x.Id);
+        invLog.Property(x => x.IngredientId).HasMaxLength(40).IsUnicode(false).IsRequired();
+        invLog.Property(x => x.ChangeAmount).HasPrecision(18, 2);
+        invLog.Property(x => x.Reason).HasMaxLength(200).IsRequired();
+        invLog.Property(x => x.CreatedByUserId).HasMaxLength(40).IsUnicode(false);
+        invLog.Property(x => x.CreatedAt).HasDefaultValueSql("SYSDATETIMEOFFSET()");
+        invLog.HasOne(x => x.Ingredient).WithMany(x => x.Logs).HasForeignKey(x => x.IngredientId).OnDelete(DeleteBehavior.Cascade);
 
         DbInitializer.ConfigureSeedData(modelBuilder);
     }

@@ -2,7 +2,7 @@
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
     var currentTab = ViewContext.HttpContext.Request.Query["tab"].ToString().ToLowerInvariant();
     var isManager = User.IsInRole("Manager");
-    var isManagement = currentController is "Lab3" or "Products" or "Categories" or "Employees" or "OrderDetail" or "RevenueReport" or "TopSelling";
+    var isManagement = currentController is "Lab3" or "Products" or "Categories" or "Employees" or "OrderDetail" or "RevenueReport" or "TopSelling" or "Ingredients" or "Recipes" or "InventoryReport";
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
     var displayName = User.Identity?.Name ?? "Người dùng";
     var roleName = isManager ? "Quản lý" : "Nhân viên";
@@ -16,6 +16,9 @@
         "Pos" => isKioskMode ? "PolyKaFé · Gọi Món Kiosk" : "Bán hàng tại quầy",
         "Products" => "Quản lý sản phẩm",
         "Categories" => "Quản lý danh mục",
+        "Ingredients" => "Quản lý nguyên liệu",
+        "Recipes" => "Công thức pha chế",
+        "InventoryReport" => "Báo cáo & Lịch sử tồn kho",
         "Employees" => "Quản lý nhân viên",
         "OrderDetail" => "Chi tiết hóa đơn",
         "RevenueReport" => "Thống kê doanh thu",
@@ -86,6 +89,9 @@
                                 <a asp-controller="Lab3" asp-action="Index" data-manage-link class="sidebar-link @(currentController == "Lab3" && string.IsNullOrEmpty(currentTab) ? "active" : "")" aria-current="@(currentController == "Lab3" && string.IsNullOrEmpty(currentTab) ? "page" : null)">Tổng quan</a>
                                 <a asp-controller="Products" asp-action="Index" data-manage-link class="sidebar-link @(currentController == "Products" ? "active" : "")" aria-current="@(currentController == "Products" ? "page" : null)">Sản phẩm</a>
                                 <a asp-controller="Categories" asp-action="Index" data-manage-link class="sidebar-link @(currentController == "Categories" ? "active" : "")" aria-current="@(currentController == "Categories" ? "page" : null)">Danh mục</a>
+                                <a asp-controller="Ingredients" asp-action="Index" data-manage-link class="sidebar-link @(currentController == "Ingredients" ? "active" : "")" aria-current="@(currentController == "Ingredients" ? "page" : null)">Nguyên liệu</a>
+                                <a asp-controller="Recipes" asp-action="Index" data-manage-link class="sidebar-link @(currentController == "Recipes" ? "active" : "")" aria-current="@(currentController == "Recipes" ? "page" : null)">Công thức pha chế</a>
+                                <a asp-controller="InventoryReport" asp-action="Index" data-manage-link class="sidebar-link @(currentController == "InventoryReport" ? "active" : "")" aria-current="@(currentController == "InventoryReport" ? "page" : null)">Báo cáo kho</a>
                                 <a asp-controller="Lab3" asp-action="Index" asp-route-tab="cards" data-manage-link class="sidebar-link @(currentController == "Lab3" && currentTab == "cards" ? "active" : "")" aria-current="@(currentController == "Lab3" && currentTab == "cards" ? "page" : null)">Bàn / Thẻ</a>
                                 <a asp-controller="Employees" asp-action="Index" data-manage-link class="sidebar-link @(currentController == "Employees" ? "active" : "")" aria-current="@(currentController == "Employees" ? "page" : null)">Nhân viên</a>
                                 <a asp-controller="Lab3" asp-action="Index" asp-route-tab="orders" data-manage-link class="sidebar-link @((currentController == "Lab3" && currentTab == "orders") || currentController == "OrderDetail" ? "active" : "")" aria-current="@((currentController == "Lab3" && currentTab == "orders") || currentController == "OrderDetail" ? "page" : null)">Hóa đơn</a>
