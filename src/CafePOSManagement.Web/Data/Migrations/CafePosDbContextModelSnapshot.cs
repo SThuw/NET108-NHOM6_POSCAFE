@@ -1211,6 +1211,54 @@ namespace CafePOSManagement.Web.Data.Migrations
                             Name = "Combo Deal Sốc: Trà Sữa Ô Lông + Bánh Croissant Trứng Muối",
                             OriginalPrice = 84000m,
                             Price = 75000m
+                        },
+                        new
+                        {
+                            Id = "p26",
+                            CategoryId = "snack",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 11, 7, 8, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 7, 0, 0, 0)),
+                            Description = "Bánh Croissant trứng muối — món đặc sắc của CafePOS.",
+                            ImageUrl = "/images/menu/croissant-trung-muoi.jpg",
+                            IsAvailable = true,
+                            Name = "Bánh Croissant trứng muối",
+                            OriginalPrice = 60000m,
+                            Price = 55000m
+                        },
+                        new
+                        {
+                            Id = "p27",
+                            CategoryId = "snack",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 11, 7, 8, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 7, 0, 0, 0)),
+                            Description = "Bánh cuộn trà xanh — món đặc sắc của CafePOS.",
+                            ImageUrl = "/images/menu/banh-cuon-tra-xanh.jpg",
+                            IsAvailable = true,
+                            Name = "Bánh cuộn trà xanh",
+                            OriginalPrice = 55000m,
+                            Price = 49000m
+                        },
+                        new
+                        {
+                            Id = "p28",
+                            CategoryId = "snack",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 11, 7, 8, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 7, 0, 0, 0)),
+                            Description = "Bánh su kem — món đặc sắc của CafePOS.",
+                            ImageUrl = "/images/menu/banh-su-kem.jpg",
+                            IsAvailable = true,
+                            Name = "Bánh su kem",
+                            OriginalPrice = 45000m,
+                            Price = 39000m
+                        },
+                        new
+                        {
+                            Id = "p29",
+                            CategoryId = "sandwich",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 11, 7, 8, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 7, 0, 0, 0)),
+                            Description = "Bánh mì bơ tỏi — món đặc sắc của CafePOS.",
+                            ImageUrl = "/images/menu/banh-mi-bo-toi.jpg",
+                            IsAvailable = true,
+                            Name = "Bánh mì bơ tỏi",
+                            OriginalPrice = 55000m,
+                            Price = 49000m
                         });
                 });
 

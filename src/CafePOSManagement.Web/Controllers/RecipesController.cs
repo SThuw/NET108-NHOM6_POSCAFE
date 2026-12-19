@@ -25,7 +25,7 @@ public sealed class RecipesController(CafePosDbContext db) : Controller
             ]),
             ["p3"] = new("p3", "Bánh Croissant bơ", [
                 new("Bánh Croissant bơ", "1 cái")
-            ], "Hoặc nguyên liệu thô: bột mì 50 g, bơ lạt 30 g, sữa tươi 25 ml."),
+            ], "Bánh nhập sẵn, bán theo cái (không tự sản xuất)."),
             ["p4"] = new("p4", "Americano nóng", [
                 new("Cà phê hạt Espresso", "18 g")
             ], "Pha với 150 ml nước nóng."),
@@ -141,7 +141,19 @@ public sealed class RecipesController(CafePosDbContext db) : Controller
                 new("Sữa đặc", "15 ml"),
                 new("Syrup đường", "10 ml"),
                 new("Bánh Croissant trứng muối", "1 cái")
-            ])
+            ]),
+            ["p26"] = new("p26", "Bánh Croissant trứng muối", [
+                new("Bánh Croissant trứng muối", "1 cái")
+            ], "Bánh nhập sẵn, bán theo cái."),
+            ["p27"] = new("p27", "Bánh cuộn trà xanh", [
+                new("Bánh cuộn trà xanh", "1 cái")
+            ], "Bánh nhập sẵn, bán theo cái."),
+            ["p28"] = new("p28", "Bánh su kem", [
+                new("Bánh su kem", "1 hộp")
+            ], "Bánh nhập sẵn, bán theo hộp."),
+            ["p29"] = new("p29", "Bánh mì bơ tỏi", [
+                new("Bánh mì bơ tỏi", "1 cái")
+            ], "Bánh nhập sẵn, bán theo cái.")
         };
 
     [HttpGet]

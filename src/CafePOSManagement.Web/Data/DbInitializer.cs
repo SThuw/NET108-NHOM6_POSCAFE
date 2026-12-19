@@ -28,7 +28,7 @@ public static class DbInitializer
         modelBuilder.Entity<Category>().HasData(categories.Select((c, i) => new
         { c.Id, c.Name, c.Code, DisplayOrder = i + 1, IsActive = true, CreatedAt = created }));
 
-        // 25 món: giá bán tối thiểu 25.000đ, tính cho quán ngồi lại (ly ~500ml gồm đá, mục tiêu cost 22%–28%).
+        // 29 món: giá bán tối thiểu 25.000đ, tính cho quán ngồi lại (ly ~500ml gồm đá, mục tiêu cost 22%–28%).
         Product[] products =
         [
             new("p1", "Cà phê sữa đá", "traditional", 35000, 29000, "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=800&q=85"),
@@ -58,7 +58,12 @@ public static class DbInitializer
             // Non-Coffee: Combo Tiết Kiệm (Deal Hời) — OriginalPrice là tổng giá lẻ tham chiếu
             new("p23", "Combo Bữa Sáng: Cafe Kem Trứng + Bánh Mì Chấm", "combo", 60000, 49000, "/images/kiosk/banner1.png"),
             new("p24", "Combo Deal Hời: Bánh Cuộn Trà Xanh + Matcha Đá Xay", "combo", 88000, 79000, "/images/kiosk/banner2.png"),
-            new("p25", "Combo Deal Sốc: Trà Sữa Ô Lông + Bánh Croissant Trứng Muối", "combo", 84000, 75000, "/images/kiosk/banner3.png")
+            new("p25", "Combo Deal Sốc: Trà Sữa Ô Lông + Bánh Croissant Trứng Muối", "combo", 84000, 75000, "/images/kiosk/banner3.png"),
+            // Đồ ăn nhẹ & Bánh mì bổ sung (ảnh lưu tại wwwroot/images/menu)
+            new("p26", "Bánh Croissant trứng muối", "snack", 60000, 55000, "/images/menu/croissant-trung-muoi.jpg"),
+            new("p27", "Bánh cuộn trà xanh", "snack", 55000, 49000, "/images/menu/banh-cuon-tra-xanh.jpg"),
+            new("p28", "Bánh su kem", "snack", 45000, 39000, "/images/menu/banh-su-kem.jpg"),
+            new("p29", "Bánh mì bơ tỏi", "sandwich", 55000, 49000, "/images/menu/banh-mi-bo-toi.jpg")
         ];
         modelBuilder.Entity<Product>().HasData(products.Select(p => new
         {

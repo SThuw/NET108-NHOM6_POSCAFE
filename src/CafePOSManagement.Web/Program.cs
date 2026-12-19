@@ -222,7 +222,11 @@ END");
             new Product("p22", "Trà sữa lài", "milktea", null, 25000, "/images/menu/tra-sua-lai.png") { IsAvailable = true, Description = "Trà sữa lài — món đặc sắc của CafePOS." },
             new Product("p23", "Combo Bữa Sáng: Cafe Kem Trứng + Bánh Mì Chấm", "combo", 60000, 49000, "/images/kiosk/banner1.png") { IsAvailable = true, Description = "Combo Bữa Sáng: Cafe Kem Trứng + Bánh Mì Chấm — món đặc sắc của CafePOS." },
             new Product("p24", "Combo Deal Hời: Bánh Cuộn Trà Xanh + Matcha Đá Xay", "combo", 88000, 79000, "/images/kiosk/banner2.png") { IsAvailable = true, Description = "Combo Deal Hời: Bánh Cuộn Trà Xanh + Matcha Đá Xay — món đặc sắc của CafePOS." },
-            new Product("p25", "Combo Deal Sốc: Trà Sữa Ô Lông + Bánh Croissant Trứng Muối", "combo", 84000, 75000, "/images/kiosk/banner3.png") { IsAvailable = true, Description = "Combo Deal Sốc: Trà Sữa Ô Lông + Bánh Croissant Trứng Muối — món đặc sắc của CafePOS." }
+            new Product("p25", "Combo Deal Sốc: Trà Sữa Ô Lông + Bánh Croissant Trứng Muối", "combo", 84000, 75000, "/images/kiosk/banner3.png") { IsAvailable = true, Description = "Combo Deal Sốc: Trà Sữa Ô Lông + Bánh Croissant Trứng Muối — món đặc sắc của CafePOS." },
+            new Product("p26", "Bánh Croissant trứng muối", "snack", 60000, 55000, "/images/menu/croissant-trung-muoi.jpg") { IsAvailable = true, Description = "Bánh Croissant trứng muối — món đặc sắc của CafePOS." },
+            new Product("p27", "Bánh cuộn trà xanh", "snack", 55000, 49000, "/images/menu/banh-cuon-tra-xanh.jpg") { IsAvailable = true, Description = "Bánh cuộn trà xanh — món đặc sắc của CafePOS." },
+            new Product("p28", "Bánh su kem", "snack", 45000, 39000, "/images/menu/banh-su-kem.jpg") { IsAvailable = true, Description = "Bánh su kem — món đặc sắc của CafePOS." },
+            new Product("p29", "Bánh mì bơ tỏi", "sandwich", 55000, 49000, "/images/menu/banh-mi-bo-toi.jpg") { IsAvailable = true, Description = "Bánh mì bơ tỏi — món đặc sắc của CafePOS." }
         };
         foreach (var prod in newProducts)
         {
