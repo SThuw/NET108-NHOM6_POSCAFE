@@ -17,6 +17,11 @@
                     <span> · Danh mục: <strong>@Model.CategoryName</strong></span>
                 }
                 <span> · Giá bán: <strong>@Model.Product.Price.ToString("N0") ₫</strong></span>
+                @if (Model.Items.Count > 0)
+                {
+                    var costColor = Model.CostPercent > 28m ? "text-danger" : (Model.CostPercent >= 22m ? "text-success" : "text-muted");
+                    <span> · Giá cost: <strong>@Model.TotalCost.ToString("N0") ₫</strong> (<span class="@costColor fw-semibold">@Model.CostPercent.ToString("0.0")%</span>)</span>
+                }
             </p>
         </div>
         <a asp-action="Index" class="btn btn-outline-secondary">Quay lại danh sách</a>
@@ -57,6 +62,7 @@
                                     <th scope="col">Đơn vị</th>
                                     <th scope="col">Tồn kho</th>
                                     <th scope="col" style="min-width: 210px;">Định lượng / 1 phần</th>
+                                    <th scope="col" class="text-end">Thành tiền</th>
                                     <th scope="col">Thao tác</th>
                                 </tr>
                             </thead>
@@ -68,6 +74,7 @@
                                 var ingCode = ing?.Code ?? item.IngredientId;
                                 var ingUnit = ing?.Unit ?? string.Empty;
                                 var qtyText = item.QuantityRequired.ToString("0.##", CultureInfo.InvariantCulture);
+                                var lineCost = item.QuantityRequired * (ing?.UnitPrice ?? 0m);
 
                                 <tr>
                                     <td data-label="Mã"><code>@ingCode</code></td>
@@ -79,7 +86,7 @@
                                         }
                                     </td>
                                     <td data-label="Đơn vị">@ingUnit</td>
-                                    <td data-label="Tồn kho">@(ing is not null ? ing.StockQuantity.ToString("0.##") : "—") @ingUnit</td>
+                                    <td data-label="Tồn kho">@(ing is not null ? ing.StockQuantity.ToString("N0") : "—") @ingUnit</td>
                                     <td data-label="Định lượng">
                                         <form asp-action="UpdateQuantity" method="post" class="d-flex align-items-center gap-2">
                                             <input type="hidden" name="id" value="@item.Id" />
@@ -95,6 +102,13 @@
                                             <button type="submit" class="btn btn-sm btn-primary">Lưu</button>
                                         </form>
                                     </td>
+                                    <td data-label="Thành tiền" class="text-end text-nowrap">
+                                        <strong>@lineCost.ToString("N0") ₫</strong>
+                                        @if (ing is not null)
+                                        {
+                                            <div class="small text-muted">@ing.UnitPrice.ToString("N0") ₫/@ingUnit</div>
+                                        }
+                                    </td>
                                     <td data-label="Thao tác">
                                         <form asp-action="RemoveIngredient" method="post" class="d-inline">
                                             <input type="hidden" name="id" value="@item.Id" />
@@ -108,6 +122,13 @@
                                 </tr>
                             }
                             </tbody>
+                            <tfoot>
+                                <tr class="table-light">
+                                    <th colspan="5" class="text-end">Tổng giá cost / 1 phần (~500ml):</th>
+                                    <th class="text-end text-nowrap">@Model.TotalCost.ToString("N0") ₫</th>
+                                    <th class="small text-muted text-nowrap">@Model.CostPercent.ToString("0.0")% giá bán</th>
+                                </tr>
+                            </tfoot>
                         </table>
                     </div>
                 }

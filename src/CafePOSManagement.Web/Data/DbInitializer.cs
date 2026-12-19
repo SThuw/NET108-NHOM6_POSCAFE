@@ -28,37 +28,37 @@ public static class DbInitializer
         modelBuilder.Entity<Category>().HasData(categories.Select((c, i) => new
         { c.Id, c.Name, c.Code, DisplayOrder = i + 1, IsActive = true, CreatedAt = created }));
 
-        // 24 món, mỗi món một link ảnh Unsplash riêng (24 photo-id khác nhau, đã kiểm tra CDN trả về ảnh thật).
+        // 25 món: giá bán tối thiểu 25.000đ, tính cho quán ngồi lại (ly ~500ml gồm đá, mục tiêu cost 22%–28%).
         Product[] products =
         [
-            new("p1", "Cà phê sữa đá", "traditional", 55000, 45000, "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=800&q=85"),
-            new("p2", "Cappuccino", "espresso", 65000, 55000, "https://images.unsplash.com/photo-1572442388796-11668a67e53d?auto=format&fit=crop&w=800&q=85"),
+            new("p1", "Cà phê sữa đá", "traditional", 35000, 29000, "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=800&q=85"),
+            new("p2", "Cappuccino", "espresso", 42000, 35000, "https://images.unsplash.com/photo-1572442388796-11668a67e53d?auto=format&fit=crop&w=800&q=85"),
             new("p3", "Bánh Croissant bơ", "snack", 50000, 45000, "https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=800&q=85"),
-            new("p4", "Americano nóng", "espresso", 45000, 40000, "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=85"),
-            new("p5", "Bạc xỉu đá", "traditional", null, 39000, "https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=800&q=85"),
-            new("p6", "Sandwich nướng", "sandwich", 75000, 65000, "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=800&q=85"),
-            new("p7", "Cold Brew sữa tươi", "coldbrew", 60000, 55000, "https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=800&q=85"),
-            new("p8", "Trà chanh thanh mát", "tea", null, 45000, "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=800&q=85"),
-            new("p9", "Latte kem sữa", "espresso", 65000, 59000, "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=85"),
-            new("p10", "Cà phê sữa mùa đông", "seasonal", null, 49000, "https://images.unsplash.com/photo-1512568400610-62da28bc8a13?auto=format&fit=crop&w=800&q=85"),
-            new("p11", "Cold Brew đá", "coldbrew", 55000, 49000, "https://images.unsplash.com/photo-1760304737368-7d8376bde94c?auto=format&fit=crop&w=800&q=85"),
-            new("p12", "Bánh quy bơ", "snack", 35000, 29000, "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=800&q=85"),
-            new("p13", "Cà phê bọt biển Whipped Coffee", "seasonal", 65000, 45000, "https://images.unsplash.com/photo-1589396575653-c09c794ff6a6?auto=format&fit=crop&w=800&q=85"),
-            new("p14", "Cà phê phin Filter Coffee", "traditional", null, 22000, "https://images.unsplash.com/photo-1745210358756-e7f7ff40e506?auto=format&fit=crop&w=800&q=85"),
-            new("p15", "Latte nghệ thuật", "espresso", null, 60000, "https://images.unsplash.com/photo-1534778101976-62847782c213?auto=format&fit=crop&w=800&q=85"),
-            new("p16", "Cold Brew cam sả", "coldbrew", null, 45000, "https://images.unsplash.com/photo-1786783506828-d0f8b16e4fbd?auto=format&fit=crop&w=800&q=85"),
+            new("p4", "Americano nóng", "espresso", null, 29000, "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=85"),
+            new("p5", "Bạc xỉu đá", "traditional", null, 35000, "https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=800&q=85"),
+            new("p6", "Sandwich nướng", "sandwich", null, 25000, "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=800&q=85"),
+            new("p7", "Cold Brew sữa tươi", "coldbrew", 39000, 32000, "https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=800&q=85"),
+            new("p8", "Trà chanh thanh mát", "tea", null, 25000, "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=800&q=85"),
+            new("p9", "Latte kem sữa", "espresso", 49000, 45000, "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=85"),
+            new("p10", "Cà phê sữa mùa đông", "seasonal", null, 35000, "https://images.unsplash.com/photo-1512568400610-62da28bc8a13?auto=format&fit=crop&w=800&q=85"),
+            new("p11", "Cold Brew đá", "coldbrew", null, 29000, "https://images.unsplash.com/photo-1760304737368-7d8376bde94c?auto=format&fit=crop&w=800&q=85"),
+            new("p12", "Bánh quy bơ", "snack", 45000, 39000, "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=800&q=85"),
+            new("p13", "Cà phê bọt biển Whipped Coffee", "seasonal", 45000, 39000, "https://images.unsplash.com/photo-1589396575653-c09c794ff6a6?auto=format&fit=crop&w=800&q=85"),
+            new("p14", "Cà phê phin Filter Coffee", "traditional", null, 25000, "https://images.unsplash.com/photo-1745210358756-e7f7ff40e506?auto=format&fit=crop&w=800&q=85"),
+            new("p15", "Latte nghệ thuật", "espresso", null, 39000, "https://images.unsplash.com/photo-1534778101976-62847782c213?auto=format&fit=crop&w=800&q=85"),
+            new("p16", "Cold Brew cam sả", "coldbrew", null, 39000, "https://images.unsplash.com/photo-1786783506828-d0f8b16e4fbd?auto=format&fit=crop&w=800&q=85"),
             // Non-Coffee: Matcha & Đá xay
-            new("p17", "Matcha Latte", "matcha", 65000, 55000, "https://images.unsplash.com/photo-1749280447307-31a68eb38673?auto=format&fit=crop&w=800&q=85"),
-            new("p18", "Matcha Freeze", "matcha", 69000, 59000, "/images/menu/matcha-freeze.png"),
-            new("p19", "Cacao sữa", "matcha", null, 49000, "/images/menu/cacao-sua.png"),
+            new("p17", "Matcha Latte", "matcha", 35000, 29000, "https://images.unsplash.com/photo-1749280447307-31a68eb38673?auto=format&fit=crop&w=800&q=85"),
+            new("p18", "Matcha Freeze", "matcha", 45000, 39000, "/images/menu/matcha-freeze.png"),
+            new("p19", "Cacao sữa", "matcha", null, 29000, "/images/menu/cacao-sua.png"),
             // Non-Coffee: Trà sữa
-            new("p20", "Trà sữa Oolong nướng", "milktea", 55000, 48000, "https://images.unsplash.com/photo-1692783029695-1956cd253e10?auto=format&fit=crop&w=800&q=85"),
-            new("p21", "Hồng trà Macchiato", "milktea", 52000, 45000, "/images/menu/hong-tra-macchiato.png"),
-            new("p22", "Trà sữa lài", "milktea", null, 42000, "/images/menu/tra-sua-lai.png"),
-            // Non-Coffee: Combo Tiết Kiệm (Deal Hời)
-            new("p23", "Combo Bữa Sáng: Cafe Kem Trứng + Bánh Mì Chấm", "combo", 50000, 35000, "/images/kiosk/banner1.png"),
-            new("p24", "Combo Deal Hời: Bánh Cuộn Trà Xanh + Matcha Đá Xay", "combo", 59000, 43000, "/images/kiosk/banner2.png"),
-            new("p25", "Combo Deal Sốc: Trà Sữa Ô Lông + Bánh Croissant Trứng Muối", "combo", 65000, 45000, "/images/kiosk/banner3.png")
+            new("p20", "Trà sữa Oolong nướng", "milktea", 35000, 29000, "https://images.unsplash.com/photo-1692783029695-1956cd253e10?auto=format&fit=crop&w=800&q=85"),
+            new("p21", "Hồng trà Macchiato", "milktea", 35000, 29000, "/images/menu/hong-tra-macchiato.png"),
+            new("p22", "Trà sữa lài", "milktea", null, 25000, "/images/menu/tra-sua-lai.png"),
+            // Non-Coffee: Combo Tiết Kiệm (Deal Hời) — OriginalPrice là tổng giá lẻ tham chiếu
+            new("p23", "Combo Bữa Sáng: Cafe Kem Trứng + Bánh Mì Chấm", "combo", 60000, 49000, "/images/kiosk/banner1.png"),
+            new("p24", "Combo Deal Hời: Bánh Cuộn Trà Xanh + Matcha Đá Xay", "combo", 88000, 79000, "/images/kiosk/banner2.png"),
+            new("p25", "Combo Deal Sốc: Trà Sữa Ô Lông + Bánh Croissant Trứng Muối", "combo", 84000, 75000, "/images/kiosk/banner3.png")
         ];
         modelBuilder.Entity<Product>().HasData(products.Select(p => new
         {

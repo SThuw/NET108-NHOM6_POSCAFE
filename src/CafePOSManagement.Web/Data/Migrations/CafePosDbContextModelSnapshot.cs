@@ -548,6 +548,10 @@ namespace CafePOSManagement.Web.Data.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Code")
@@ -928,8 +932,8 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=800&q=85",
                             IsAvailable = true,
                             Name = "Cà phê sữa đá",
-                            OriginalPrice = 55000m,
-                            Price = 45000m
+                            OriginalPrice = 35000m,
+                            Price = 29000m
                         },
                         new
                         {
@@ -940,8 +944,8 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "https://images.unsplash.com/photo-1572442388796-11668a67e53d?auto=format&fit=crop&w=800&q=85",
                             IsAvailable = true,
                             Name = "Cappuccino",
-                            OriginalPrice = 65000m,
-                            Price = 55000m
+                            OriginalPrice = 42000m,
+                            Price = 35000m
                         },
                         new
                         {
@@ -964,8 +968,7 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=85",
                             IsAvailable = true,
                             Name = "Americano nóng",
-                            OriginalPrice = 45000m,
-                            Price = 40000m
+                            Price = 29000m
                         },
                         new
                         {
@@ -976,7 +979,7 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=800&q=85",
                             IsAvailable = true,
                             Name = "Bạc xỉu đá",
-                            Price = 39000m
+                            Price = 35000m
                         },
                         new
                         {
@@ -987,8 +990,7 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=800&q=85",
                             IsAvailable = true,
                             Name = "Sandwich nướng",
-                            OriginalPrice = 75000m,
-                            Price = 65000m
+                            Price = 25000m
                         },
                         new
                         {
@@ -999,8 +1001,8 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=800&q=85",
                             IsAvailable = true,
                             Name = "Cold Brew sữa tươi",
-                            OriginalPrice = 60000m,
-                            Price = 55000m
+                            OriginalPrice = 39000m,
+                            Price = 32000m
                         },
                         new
                         {
@@ -1011,7 +1013,7 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=800&q=85",
                             IsAvailable = true,
                             Name = "Trà chanh thanh mát",
-                            Price = 45000m
+                            Price = 25000m
                         },
                         new
                         {
@@ -1022,8 +1024,8 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=85",
                             IsAvailable = true,
                             Name = "Latte kem sữa",
-                            OriginalPrice = 65000m,
-                            Price = 59000m
+                            OriginalPrice = 49000m,
+                            Price = 45000m
                         },
                         new
                         {
@@ -1034,7 +1036,7 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "https://images.unsplash.com/photo-1512568400610-62da28bc8a13?auto=format&fit=crop&w=800&q=85",
                             IsAvailable = true,
                             Name = "Cà phê sữa mùa đông",
-                            Price = 49000m
+                            Price = 35000m
                         },
                         new
                         {
@@ -1045,8 +1047,7 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "https://images.unsplash.com/photo-1760304737368-7d8376bde94c?auto=format&fit=crop&w=800&q=85",
                             IsAvailable = true,
                             Name = "Cold Brew đá",
-                            OriginalPrice = 55000m,
-                            Price = 49000m
+                            Price = 29000m
                         },
                         new
                         {
@@ -1057,8 +1058,8 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=800&q=85",
                             IsAvailable = true,
                             Name = "Bánh quy bơ",
-                            OriginalPrice = 35000m,
-                            Price = 29000m
+                            OriginalPrice = 45000m,
+                            Price = 39000m
                         },
                         new
                         {
@@ -1069,8 +1070,8 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "https://images.unsplash.com/photo-1589396575653-c09c794ff6a6?auto=format&fit=crop&w=800&q=85",
                             IsAvailable = true,
                             Name = "Cà phê bọt biển Whipped Coffee",
-                            OriginalPrice = 65000m,
-                            Price = 45000m
+                            OriginalPrice = 45000m,
+                            Price = 39000m
                         },
                         new
                         {
@@ -1081,7 +1082,7 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "https://images.unsplash.com/photo-1745210358756-e7f7ff40e506?auto=format&fit=crop&w=800&q=85",
                             IsAvailable = true,
                             Name = "Cà phê phin Filter Coffee",
-                            Price = 22000m
+                            Price = 25000m
                         },
                         new
                         {
@@ -1092,7 +1093,7 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "https://images.unsplash.com/photo-1534778101976-62847782c213?auto=format&fit=crop&w=800&q=85",
                             IsAvailable = true,
                             Name = "Latte nghệ thuật",
-                            Price = 60000m
+                            Price = 39000m
                         },
                         new
                         {
@@ -1103,7 +1104,7 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "https://images.unsplash.com/photo-1786783506828-d0f8b16e4fbd?auto=format&fit=crop&w=800&q=85",
                             IsAvailable = true,
                             Name = "Cold Brew cam sả",
-                            Price = 45000m
+                            Price = 39000m
                         },
                         new
                         {
@@ -1114,8 +1115,8 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "https://images.unsplash.com/photo-1749280447307-31a68eb38673?auto=format&fit=crop&w=800&q=85",
                             IsAvailable = true,
                             Name = "Matcha Latte",
-                            OriginalPrice = 65000m,
-                            Price = 55000m
+                            OriginalPrice = 35000m,
+                            Price = 29000m
                         },
                         new
                         {
@@ -1126,8 +1127,8 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "/images/menu/matcha-freeze.png",
                             IsAvailable = true,
                             Name = "Matcha Freeze",
-                            OriginalPrice = 69000m,
-                            Price = 59000m
+                            OriginalPrice = 45000m,
+                            Price = 39000m
                         },
                         new
                         {
@@ -1138,7 +1139,7 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "/images/menu/cacao-sua.png",
                             IsAvailable = true,
                             Name = "Cacao sữa",
-                            Price = 49000m
+                            Price = 29000m
                         },
                         new
                         {
@@ -1149,8 +1150,8 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "https://images.unsplash.com/photo-1692783029695-1956cd253e10?auto=format&fit=crop&w=800&q=85",
                             IsAvailable = true,
                             Name = "Trà sữa Oolong nướng",
-                            OriginalPrice = 55000m,
-                            Price = 48000m
+                            OriginalPrice = 35000m,
+                            Price = 29000m
                         },
                         new
                         {
@@ -1161,8 +1162,8 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "/images/menu/hong-tra-macchiato.png",
                             IsAvailable = true,
                             Name = "Hồng trà Macchiato",
-                            OriginalPrice = 52000m,
-                            Price = 45000m
+                            OriginalPrice = 35000m,
+                            Price = 29000m
                         },
                         new
                         {
@@ -1173,7 +1174,7 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "/images/menu/tra-sua-lai.png",
                             IsAvailable = true,
                             Name = "Trà sữa lài",
-                            Price = 42000m
+                            Price = 25000m
                         },
                         new
                         {
@@ -1184,8 +1185,8 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "/images/kiosk/banner1.png",
                             IsAvailable = true,
                             Name = "Combo Bữa Sáng: Cafe Kem Trứng + Bánh Mì Chấm",
-                            OriginalPrice = 50000m,
-                            Price = 35000m
+                            OriginalPrice = 60000m,
+                            Price = 49000m
                         },
                         new
                         {
@@ -1196,8 +1197,8 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "/images/kiosk/banner2.png",
                             IsAvailable = true,
                             Name = "Combo Deal Hời: Bánh Cuộn Trà Xanh + Matcha Đá Xay",
-                            OriginalPrice = 59000m,
-                            Price = 43000m
+                            OriginalPrice = 88000m,
+                            Price = 79000m
                         },
                         new
                         {
@@ -1208,8 +1209,8 @@ namespace CafePOSManagement.Web.Data.Migrations
                             ImageUrl = "/images/kiosk/banner3.png",
                             IsAvailable = true,
                             Name = "Combo Deal Sốc: Trà Sữa Ô Lông + Bánh Croissant Trứng Muối",
-                            OriginalPrice = 65000m,
-                            Price = 45000m
+                            OriginalPrice = 84000m,
+                            Price = 75000m
                         });
                 });
 

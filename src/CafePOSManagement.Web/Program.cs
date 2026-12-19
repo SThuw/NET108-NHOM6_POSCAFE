@@ -214,15 +214,15 @@ END");
         var existingProdIds = db.Products.Select(p => p.Id).ToHashSet();
         var newProducts = new[]
         {
-            new Product("p17", "Matcha Latte", "matcha", 65000, 59000, "https://images.unsplash.com/photo-1749280447307-31a68eb38673?auto=format&fit=crop&w=800&q=85") { IsAvailable = true, Description = "Matcha Latte — món đặc sắc của CafePOS." },
-            new Product("p18", "Matcha Freeze", "matcha", 75000, 69000, "/images/menu/matcha-freeze.png") { IsAvailable = true, Description = "Matcha Freeze — món đặc sắc của CafePOS." },
-            new Product("p19", "Cacao sữa", "matcha", 60000, 55000, "/images/menu/cacao-sua.png") { IsAvailable = true, Description = "Cacao sữa — món đặc sắc của CafePOS." },
-            new Product("p20", "Trà sữa Oolong nướng", "milktea", 65000, 59000, "https://images.unsplash.com/photo-1558857563-b371033fe7cf?auto=format&fit=crop&w=800&q=85") { IsAvailable = true, Description = "Trà sữa Oolong nướng — món đặc sắc của CafePOS." },
-            new Product("p21", "Hồng trà Macchiato", "milktea", 70000, 65000, "/images/menu/hong-tra-macchiato.png") { IsAvailable = true, Description = "Hồng trà Macchiato — món đặc sắc của CafePOS." },
-            new Product("p22", "Trà sữa lài", "milktea", 60000, 55000, "/images/menu/tra-sua-lai.png") { IsAvailable = true, Description = "Trà sữa lài — món đặc sắc của CafePOS." },
-            new Product("p23", "Combo Bữa Sáng: Cafe Kem Trứng + Bánh Mì Chấm", "combo", 50000, 35000, "/images/kiosk/banner1.png") { IsAvailable = true, Description = "Combo Bữa Sáng: Cafe Kem Trứng + Bánh Mì Chấm — món đặc sắc của CafePOS." },
-            new Product("p24", "Combo Deal Hời: Bánh Cuộn Trà Xanh + Matcha Đá Xay", "combo", 59000, 43000, "/images/kiosk/banner2.png") { IsAvailable = true, Description = "Combo Deal Hời: Bánh Cuộn Trà Xanh + Matcha Đá Xay — món đặc sắc của CafePOS." },
-            new Product("p25", "Combo Deal Sốc: Trà Sữa Ô Lông + Bánh Croissant Trứng Muối", "combo", 65000, 45000, "/images/kiosk/banner3.png") { IsAvailable = true, Description = "Combo Deal Sốc: Trà Sữa Ô Lông + Bánh Croissant Trứng Muối — món đặc sắc của CafePOS." }
+            new Product("p17", "Matcha Latte", "matcha", 35000, 29000, "https://images.unsplash.com/photo-1749280447307-31a68eb38673?auto=format&fit=crop&w=800&q=85") { IsAvailable = true, Description = "Matcha Latte — món đặc sắc của CafePOS." },
+            new Product("p18", "Matcha Freeze", "matcha", 45000, 39000, "/images/menu/matcha-freeze.png") { IsAvailable = true, Description = "Matcha Freeze — món đặc sắc của CafePOS." },
+            new Product("p19", "Cacao sữa", "matcha", null, 29000, "/images/menu/cacao-sua.png") { IsAvailable = true, Description = "Cacao sữa — món đặc sắc của CafePOS." },
+            new Product("p20", "Trà sữa Oolong nướng", "milktea", 35000, 29000, "https://images.unsplash.com/photo-1692783029695-1956cd253e10?auto=format&fit=crop&w=800&q=85") { IsAvailable = true, Description = "Trà sữa Oolong nướng — món đặc sắc của CafePOS." },
+            new Product("p21", "Hồng trà Macchiato", "milktea", 35000, 29000, "/images/menu/hong-tra-macchiato.png") { IsAvailable = true, Description = "Hồng trà Macchiato — món đặc sắc của CafePOS." },
+            new Product("p22", "Trà sữa lài", "milktea", null, 25000, "/images/menu/tra-sua-lai.png") { IsAvailable = true, Description = "Trà sữa lài — món đặc sắc của CafePOS." },
+            new Product("p23", "Combo Bữa Sáng: Cafe Kem Trứng + Bánh Mì Chấm", "combo", 60000, 49000, "/images/kiosk/banner1.png") { IsAvailable = true, Description = "Combo Bữa Sáng: Cafe Kem Trứng + Bánh Mì Chấm — món đặc sắc của CafePOS." },
+            new Product("p24", "Combo Deal Hời: Bánh Cuộn Trà Xanh + Matcha Đá Xay", "combo", 88000, 79000, "/images/kiosk/banner2.png") { IsAvailable = true, Description = "Combo Deal Hời: Bánh Cuộn Trà Xanh + Matcha Đá Xay — món đặc sắc của CafePOS." },
+            new Product("p25", "Combo Deal Sốc: Trà Sữa Ô Lông + Bánh Croissant Trứng Muối", "combo", 84000, 75000, "/images/kiosk/banner3.png") { IsAvailable = true, Description = "Combo Deal Sốc: Trà Sữa Ô Lông + Bánh Croissant Trứng Muối — món đặc sắc của CafePOS." }
         };
         foreach (var prod in newProducts)
         {

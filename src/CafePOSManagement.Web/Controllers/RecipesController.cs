@@ -151,11 +151,16 @@ public sealed class RecipesController(CafePosDbContext db) : Controller
         var trimmedSearch = search?.Trim() ?? string.Empty;
         var selectedCategoryId = categoryId?.Trim() ?? string.Empty;
 
-        var recipeCounts = await db.ProductRecipes
+        var recipeStats = await db.ProductRecipes
             .AsNoTracking()
             .GroupBy(r => r.ProductId)
-            .Select(g => new { ProductId = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.ProductId, x => x.Count);
+            .Select(g => new
+            {
+                ProductId = g.Key,
+                Count = g.Count(),
+                Cost = g.Sum(r => r.QuantityRequired * (r.Ingredient != null ? r.Ingredient.UnitPrice : 0m))
+            })
+            .ToDictionaryAsync(x => x.ProductId);
 
         var allProducts = await db.Products
             .AsNoTracking()
@@ -175,15 +180,20 @@ public sealed class RecipesController(CafePosDbContext db) : Controller
             .ToListAsync();
 
         var summaries = allProducts
-            .Select(p => new RecipeProductSummaryItem(
-                p.Id,
-                p.Name,
-                p.CategoryId,
-                p.CategoryName,
-                p.ImageUrl,
-                p.Price,
-                p.IsAvailable,
-                recipeCounts.GetValueOrDefault(p.Id, 0)))
+            .Select(p =>
+            {
+                var stat = recipeStats.GetValueOrDefault(p.Id);
+                return new RecipeProductSummaryItem(
+                    p.Id,
+                    p.Name,
+                    p.CategoryId,
+                    p.CategoryName,
+                    p.ImageUrl,
+                    p.Price,
+                    p.IsAvailable,
+                    stat?.Count ?? 0,
+                    stat?.Cost ?? 0m);
+            })
             .ToList();
 
         var totalProducts = summaries.Count;
@@ -268,6 +278,8 @@ public sealed class RecipesController(CafePosDbContext db) : Controller
 
         StandardRecipes.TryGetValue(product.Id, out var suggestion);
 
+        var totalCost = recipeItems.Sum(r => r.QuantityRequired * (r.Ingredient?.UnitPrice ?? 0m));
+
         return View(new RecipeManageViewModel
         {
             Product = product,
@@ -275,7 +287,8 @@ public sealed class RecipesController(CafePosDbContext db) : Controller
             Items = recipeItems,
             AvailableIngredients = availableIngredients,
             TotalActiveIngredients = activeIngredients.Count,
-            StandardSuggestion = suggestion
+            StandardSuggestion = suggestion,
+            TotalCost = totalCost
         });
     }
 
