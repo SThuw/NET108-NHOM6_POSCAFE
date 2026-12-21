@@ -87,10 +87,10 @@
                             </td>
                             <td data-label="Đơn vị">@ingredient.Unit</td>
                             <td data-label="Đang sử dụng" class="text-end">
-                                <strong>@ingredient.UsedQuantity.ToString("N2")</strong> @ingredient.Unit
+                                <strong>@ingredient.UsedQuantity.ToString("N0")</strong> @ingredient.Unit
                             </td>
                             <td data-label="Đang còn" class="text-end">
-                                <strong>@ingredient.StockQuantity.ToString("N2")</strong> @ingredient.Unit
+                                <strong>@ingredient.StockQuantity.ToString("N0")</strong> @ingredient.Unit
                                 @if (isLow)
                                 {
                                     <span class="badge @(ingredient.StockQuantity <= 0 ? "bg-danger" : "bg-warning text-dark") ms-1">

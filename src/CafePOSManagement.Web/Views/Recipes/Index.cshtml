@@ -71,6 +71,7 @@
                             <th scope="col">Tên món</th>
                             <th scope="col">Danh mục</th>
                             <th scope="col" class="text-end">Giá bán</th>
+                            <th scope="col" class="text-end">Giá cost</th>
                             <th scope="col">Công thức</th>
                             <th scope="col">Thao tác</th>
                         </tr>
@@ -79,6 +80,7 @@
                     @foreach (var item in Model.Products)
                     {
                         var hasRecipe = item.IngredientCount > 0;
+                        var costBadgeClass = item.CostPercent > 28m ? "text-danger" : (item.CostPercent >= 22m ? "text-success" : "text-muted");
                         <tr>
                             <td data-label="Ảnh">
                                 <img class="management-thumb" src="@item.ImageUrl" data-image-fallback alt="@item.ProductName" loading="lazy" />
@@ -93,6 +95,17 @@
                             </td>
                             <td data-label="Danh mục">@item.CategoryName</td>
                             <td data-label="Giá bán" class="text-end price-cell">@item.Price.ToString("N0") ₫</td>
+                            <td data-label="Giá cost" class="text-end">
+                                @if (hasRecipe)
+                                {
+                                    <strong>@item.CostPrice.ToString("N0") ₫</strong>
+                                    <div class="small @costBadgeClass">@item.CostPercent.ToString("0.0")%</div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
                             <td data-label="Công thức">
                                 <span class="status-pill @(hasRecipe ? "available" : "stopped")">
                                     @(hasRecipe ? $"{item.IngredientCount} nguyên liệu" : "Chưa có công thức")

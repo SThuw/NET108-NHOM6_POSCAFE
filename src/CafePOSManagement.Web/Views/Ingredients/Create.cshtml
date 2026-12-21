@@ -34,12 +34,12 @@
                 </div>
                 <div>
                     <label asp-for="StockQuantity" class="form-label">Tồn kho ban đầu</label>
-                    <input asp-for="StockQuantity" class="form-control" type="number" min="0" max="100000000" step="0.01" />
+                    <input asp-for="StockQuantity" class="form-control" type="number" min="0" max="100000000" step="1" />
                     <span asp-validation-for="StockQuantity" class="field-error"></span>
                 </div>
                 <div>
                     <label asp-for="MinThreshold" class="form-label">Ngưỡng cảnh báo</label>
-                    <input asp-for="MinThreshold" class="form-control" type="number" min="0" max="100000000" step="0.01" />
+                    <input asp-for="MinThreshold" class="form-control" type="number" min="0" max="100000000" step="1" />
                     <span asp-validation-for="MinThreshold" class="field-error"></span>
                 </div>
                 <div>

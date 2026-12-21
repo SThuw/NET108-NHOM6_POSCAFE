@@ -41,7 +41,9 @@ public static class InventorySeeder
             new() { Id = "ing_banh_quy", Code = "BANH-QUY", Name = "Bánh quy bơ", Unit = "gói", StockQuantity = 80m, MinThreshold = 15m, UnitPrice = 9500m, IsActive = true, CreatedAt = now },
             new() { Id = "ing_banh_mi_cham", Code = "BANH-CHAM", Name = "Bánh mì chấm", Unit = "cái", StockQuantity = 80m, MinThreshold = 15m, UnitPrice = 4000m, IsActive = true, CreatedAt = now },
             new() { Id = "ing_banh_cuon_tx", Code = "BANH-CUON", Name = "Bánh cuộn trà xanh", Unit = "cái", StockQuantity = 50m, MinThreshold = 10m, UnitPrice = 12000m, IsActive = true, CreatedAt = now },
-            new() { Id = "ing_croissant_tm", Code = "BANH-CRTM", Name = "Bánh Croissant trứng muối", Unit = "cái", StockQuantity = 50m, MinThreshold = 10m, UnitPrice = 15000m, IsActive = true, CreatedAt = now }
+            new() { Id = "ing_croissant_tm", Code = "BANH-CRTM", Name = "Bánh Croissant trứng muối", Unit = "cái", StockQuantity = 50m, MinThreshold = 10m, UnitPrice = 15000m, IsActive = true, CreatedAt = now },
+            new() { Id = "ing_banh_su_kem", Code = "BANH-SUKEM", Name = "Bánh su kem", Unit = "hộp", StockQuantity = 50m, MinThreshold = 10m, UnitPrice = 10000m, IsActive = true, CreatedAt = now },
+            new() { Id = "ing_banh_mi_bo_toi", Code = "BANH-BOTOI", Name = "Bánh mì bơ tỏi", Unit = "cái", StockQuantity = 40m, MinThreshold = 10m, UnitPrice = 12000m, IsActive = true, CreatedAt = now }
         ];
 
         var existingIngredients = await db.Ingredients.ToListAsync(ct);
@@ -113,7 +115,11 @@ public static class InventorySeeder
             ("p22", [("TRA-LAI", 6m), ("BOT-KEMBEO", 25m), ("SUA-DAC", 15m), ("SYR-DUONG", 15m)]),
             ("p23", [("CF-PHIN", 20m), ("SUA-DAC", 20m), ("TRUNG-GA", 1m), ("DUONG-CAT", 10m), ("BANH-CHAM", 1m)]),
             ("p24", [("BANH-CUON", 1m), ("BOT-MATCHA", 5m), ("SUA-TUOI", 60m), ("SUA-DAC", 30m), ("BOT-FRAPPE", 15m), ("KEM-MAC", 30m)]),
-            ("p25", [("TRA-OOLONG", 6m), ("BOT-KEMBEO", 25m), ("SUA-DAC", 15m), ("SYR-DUONG", 10m), ("BANH-CRTM", 1m)])
+            ("p25", [("TRA-OOLONG", 6m), ("BOT-KEMBEO", 25m), ("SUA-DAC", 15m), ("SYR-DUONG", 10m), ("BANH-CRTM", 1m)]),
+            ("p26", [("BANH-CRTM", 1m)]),
+            ("p27", [("BANH-CUON", 1m)]),
+            ("p28", [("BANH-SUKEM", 1m)]),
+            ("p29", [("BANH-BOTOI", 1m)])
         ];
 
         var addedRecipe = false;
