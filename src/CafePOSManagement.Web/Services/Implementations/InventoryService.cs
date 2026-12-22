@@ -218,4 +218,94 @@ public sealed class InventoryService(CafePosDbContext db)
 
         await db.SaveChangesAsync(ct);
     }
+
+    public async Task RestoreIngredientsForCanceledOrderAsync(
+        long orderId,
+        string? userId,
+        CancellationToken ct = default)
+    {
+        if (orderId <= 0)
+            throw new ArgumentException("Mã đơn hàng không hợp lệ.", nameof(orderId));
+
+        if (db.Database.CurrentTransaction is not null)
+        {
+            await RestoreCoreAsync(orderId, userId, ct);
+            return;
+        }
+
+        var strategy = db.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction =
+                await db.Database.BeginTransactionAsync(
+                    IsolationLevel.Serializable, ct);
+
+            try
+            {
+                await RestoreCoreAsync(orderId, userId, ct);
+                await transaction.CommitAsync(ct);
+            }
+            catch
+            {
+                await transaction.RollbackAsync(CancellationToken.None);
+                db.ChangeTracker.Clear();
+                throw;
+            }
+        });
+    }
+
+    private async Task RestoreCoreAsync(
+        long orderId,
+        string? userId,
+        CancellationToken ct)
+    {
+        var order = await db.Orders
+            .FromSqlInterpolated(
+                $"SELECT * FROM [Orders] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {orderId}")
+            .SingleOrDefaultAsync(ct);
+
+        if (order == null)
+            throw new InvalidOperationException($"Không tìm thấy đơn hàng #{orderId}.");
+
+        var deductReason = $"Bán đơn {order.OrderNumber}";
+        var restoreReason = $"Hoàn kho hủy đơn {order.OrderNumber}";
+
+        // Chống hoàn kho lặp lại.
+        if (await db.InventoryLogs.AnyAsync(x => x.Reason == restoreReason, ct))
+            return;
+
+        var deductedLogs = await db.InventoryLogs
+            .AsNoTracking()
+            .Where(x => x.Reason == deductReason && x.ChangeAmount < 0)
+            .GroupBy(x => x.IngredientId)
+            .Select(g => new { IngredientId = g.Key, Amount = g.Sum(x => -x.ChangeAmount) })
+            .ToListAsync(ct);
+
+        if (deductedLogs.Count == 0)
+            return;
+
+        foreach (var entry in deductedLogs.OrderBy(x => x.IngredientId))
+        {
+            var affected = await db.Ingredients
+                .Where(x => x.Id == entry.IngredientId)
+                .ExecuteUpdateAsync(setters =>
+                    setters.SetProperty(
+                        x => x.StockQuantity,
+                        x => x.StockQuantity + entry.Amount), ct);
+
+            if (affected == 1)
+            {
+                db.InventoryLogs.Add(new InventoryLog
+                {
+                    IngredientId = entry.IngredientId,
+                    ChangeAmount = entry.Amount,
+                    Reason = restoreReason,
+                    CreatedByUserId = userId,
+                    CreatedAt = DateTimeOffset.UtcNow
+                });
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
 }

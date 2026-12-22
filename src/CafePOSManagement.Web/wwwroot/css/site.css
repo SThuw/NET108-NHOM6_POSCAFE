@@ -868,3 +868,1189 @@ h2 { font-size: 18px; font-weight: 700; margin: 0; letter-spacing: -.3px; color:
     font-weight: 600;
     gap: 6px;
 }
+
+/* Trung tâm Thông báo trên Header & Cảnh báo Đỏ kho nguyên liệu */
+.header-right-actions {
+    flex: 0 0 auto;
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.header-right-actions .account-link {
+    margin-left: 0;
+}
+.notif-trigger {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-espresso);
+    font-size: 13px;
+    font-weight: 650;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: var(--shadow-xs);
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.notif-trigger:hover {
+    background: var(--color-surface-subtle);
+    border-color: var(--color-primary);
+}
+.notif-trigger .notif-bell-icon {
+    width: 18px;
+    height: 18px;
+}
+.notif-trigger.has-critical {
+    background: #FCEDEF;
+    border-color: #D93848;
+    color: #A61B29;
+    box-shadow: 0 0 0 3px rgba(217, 56, 72, 0.12);
+}
+.notif-trigger.has-critical:hover {
+    background: #F9DCE0;
+    border-color: #B42332;
+}
+.notif-red-note {
+    font-size: 12px;
+    font-weight: 700;
+    color: #B42332;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(217, 56, 72, 0.35);
+    border-radius: 999px;
+    padding: 2px 8px;
+}
+.notif-badge {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 999px;
+    background: #C62828;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+}
+.notif-badge.is-zero {
+    background: #E3DED8;
+    color: #5C534E;
+}
+.notif-badge.is-warning {
+    background: #B45309;
+    color: #FFFFFF;
+}
+.notif-badge.is-critical {
+    background: #C62828;
+    color: #FFFFFF;
+}
+.notif-panel {
+    width: min(390px, calc(100vw - 24px));
+    padding: 0;
+    margin-top: 8px !important;
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    background: #FFFFFF;
+}
+.notif-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--color-border-light);
+    background: #FAF7F4;
+}
+.notif-panel-header strong {
+    display: block;
+    font-size: 14px;
+    color: var(--color-espresso);
+}
+.notif-panel-header small {
+    display: block;
+    font-size: 11.5px;
+    color: var(--color-muted);
+}
+.notif-critical-box {
+    margin: 12px 14px 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #FCEDEF;
+    border: 1px solid #E58A94;
+    border-left: 4px solid #C62828;
+    color: #8E1B26;
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+.notif-critical-box strong {
+    color: #8E1B26;
+}
+.notif-critical-box a {
+    display: inline-block;
+    margin-top: 4px;
+    color: #A61B29;
+    font-weight: 700;
+    text-decoration: underline;
+}
+.notif-body {
+    max-height: 360px;
+    overflow-y: auto;
+    padding: 10px 14px 12px;
+}
+.notif-section + .notif-section {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border-light);
+}
+.notif-section-title {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    margin-bottom: 6px;
+}
+.notif-section-title.is-danger {
+    color: #B42332;
+}
+.notif-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    text-decoration: none;
+    color: var(--color-text);
+    font-size: 12.5px;
+    transition: background-color 0.14s ease;
+}
+.notif-item:hover {
+    background: #F6F1EC;
+    color: var(--color-espresso);
+}
+.notif-item + .notif-item {
+    margin-top: 4px;
+}
+.notif-item.is-danger {
+    background: #FEF2F2;
+    border-left: 3px solid #C62828;
+}
+.notif-item.is-danger:hover {
+    background: #FDE4E6;
+}
+.notif-item.is-warning {
+    background: #FFF8EB;
+    border-left: 3px solid #D97706;
+}
+.notif-item.is-warning:hover {
+    background: #FEF0D4;
+}
+.notif-item.is-warning strong {
+    color: #92400E;
+}
+.notif-item.is-warning .notif-item-meta {
+    color: #B45309;
+}
+.notif-item strong {
+    display: block;
+    color: var(--color-espresso);
+    font-size: 12.5px;
+}
+.notif-item.is-danger strong {
+    color: #9A1B27;
+}
+.notif-item small {
+    display: block;
+    color: var(--color-muted);
+    font-size: 11.5px;
+}
+.notif-item-meta {
+    flex-shrink: 0;
+    text-align: right;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--color-muted);
+    white-space: nowrap;
+}
+.notif-item.is-danger .notif-item-meta {
+    color: #C62828;
+}
+.notif-empty {
+    margin: 14px 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--color-muted);
+}
+.notif-panel-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--color-border-light);
+    background: #FAF7F4;
+    font-size: 12.5px;
+}
+.notif-panel-footer a {
+    color: var(--color-espresso);
+    font-weight: 700;
+    text-decoration: none;
+}
+.notif-panel-footer a:hover {
+    color: var(--color-primary);
+    text-decoration: underline;
+}
+
+/* Báo đỏ nổi bật trong kho nguyên liệu khi sắp hết / hết hàng */
+.management-table tbody tr.ingredient-low-row > td {
+    background-color: #FEF2F2 !important;
+    border-color: #F5C2C7;
+}
+.management-table tbody tr.ingredient-low-row > td:first-child {
+    box-shadow: inset 4px 0 0 #C62828;
+}
+.kpi-card-danger {
+    background-color: #FEF2F2 !important;
+    border-color: #E58A94 !important;
+}
+.kpi-card-danger span {
+    color: #9A1B27 !important;
+}
+
+@media (max-width: 720px) {
+    .notif-red-note {
+        display: none !important;
+    }
+    .notif-label {
+        display: none;
+    }
+    .notif-trigger {
+        padding: 7px 10px;
+    }
+}
+
+/* =====================================================================
+   ĐƠN ĐANG LÀM (BARISTA / ACTIVE ORDERS QUEUE)
+   ===================================================================== */
+.active-orders-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.active-orders-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.active-orders-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.active-orders-head-actions .btn,
+.active-orders-filters .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+}
+
+.active-orders-alert {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 0;
+    border-radius: var(--radius-md);
+}
+
+.active-orders-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.management-stat-card.is-stat-danger {
+    background: #FEF2F2;
+    border-color: #E58A94;
+}
+
+.management-stat-card.is-stat-note {
+    background: #FFF9E6;
+    border-color: #E6C15A;
+}
+
+.management-stat-card.is-stat-success {
+    background: #F4FAF5;
+    border-color: #B8DFBE;
+}
+
+.active-orders-filters {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.active-orders-search-wrap {
+    flex: 1 1 260px;
+    min-width: 220px;
+}
+
+.active-orders-scope-group {
+    display: inline-flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.btn-espresso {
+    background-color: var(--color-espresso);
+    border-color: var(--color-espresso);
+    color: #FFFFFF;
+}
+
+.btn-espresso:hover,
+.btn-espresso:focus-visible {
+    background-color: #3A2621;
+    border-color: #3A2621;
+    color: #FFFFFF;
+}
+
+.active-orders-board {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.active-orders-col {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    box-shadow: var(--shadow-xs);
+    min-width: 0;
+}
+
+.active-orders-col-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 2px solid var(--color-border-light);
+}
+
+.active-orders-col-head.is-pending {
+    border-bottom-color: #C54B1F;
+}
+
+.active-orders-col-head.is-completed {
+    border-bottom-color: var(--color-success);
+}
+
+.active-orders-col-head h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--color-espresso);
+}
+
+.active-orders-col-head p {
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    color: var(--color-muted);
+}
+
+.active-orders-count-pill {
+    flex-shrink: 0;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    font-size: 12.5px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.active-orders-count-pill.is-pending {
+    background: #FDECE4;
+    color: #9A3412;
+}
+
+.active-orders-count-pill.is-completed {
+    background: var(--color-success-soft);
+    color: var(--color-success);
+}
+
+.active-orders-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.order-ticket {
+    background: #FFFFFF;
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 14px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.order-ticket.has-note {
+    border-color: #E6A23C;
+}
+
+.order-ticket.is-overdue {
+    border-color: var(--color-danger);
+    background: #FFF9FA;
+    box-shadow: 0 4px 14px rgba(179, 38, 53, 0.12);
+}
+
+.order-ticket.is-completed {
+    background: #FCFCFB;
+    border-color: #D7E5D9;
+    box-shadow: var(--shadow-xs);
+}
+
+.order-ticket-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.order-ticket-id-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.order-ticket-code {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--color-espresso);
+    letter-spacing: 0.01em;
+}
+
+.order-status-pill,
+.order-channel-pill,
+.order-elapsed-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.order-status-pill.is-preparing {
+    background: #FFF3E0;
+    color: #9A4A00;
+    border: 1px solid #F2C98A;
+}
+
+.order-status-pill.is-waiting {
+    background: #E8F1FA;
+    color: #1D4E89;
+    border: 1px solid #B7D2EE;
+}
+
+.order-status-pill.is-done {
+    background: var(--color-success-soft);
+    color: var(--color-success);
+    border: 1px solid #B7DFBC;
+}
+
+.order-channel-pill.is-kiosk {
+    background: #F4EFEA;
+    color: #6B3F1D;
+    border: 1px solid #DECBB8;
+}
+
+.order-channel-pill.is-pos {
+    background: var(--color-secondary-soft);
+    color: var(--color-secondary);
+}
+
+.order-elapsed-pill {
+    background: #F2EFEB;
+    color: var(--color-espresso);
+}
+
+.order-elapsed-pill.is-overdue {
+    background: var(--color-danger);
+    color: #FFFFFF;
+}
+
+.order-completed-time {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-muted);
+}
+
+.order-ticket-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--color-muted);
+}
+
+/* Ghi chú pha chế nổi bật để barista không bỏ sót */
+.order-note-callout {
+    background: #FFF4D6;
+    border: 1.5px solid #E6A23C;
+    border-left: 5px solid #C54B1F;
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.order-note-callout.is-compact {
+    padding: 8px 10px;
+}
+
+.order-note-badge {
+    align-self: flex-start;
+    background: #C54B1F;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.order-note-text {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.4;
+    font-weight: 700;
+    color: #2B211D;
+    word-break: break-word;
+}
+
+.order-note-callout.is-compact .order-note-text {
+    font-size: 13.5px;
+}
+
+.order-drink-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.order-drink-btn {
+    width: 100%;
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 11px;
+    background: #FAF8F5;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    text-align: left;
+    color: var(--color-text);
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+}
+
+.order-drink-btn:hover,
+.order-drink-btn:focus-visible {
+    background: #F4EBE4;
+    border-color: var(--color-primary);
+    transform: translateY(-1px);
+    outline: none;
+}
+
+.order-drink-btn:focus-visible {
+    box-shadow: 0 0 0 3px rgba(121, 85, 72, 0.22);
+}
+
+.order-drink-btn.is-compact {
+    min-height: 40px;
+    padding: 6px 10px;
+}
+
+.order-drink-qty {
+    flex-shrink: 0;
+    min-width: 34px;
+    height: 30px;
+    padding: 0 7px;
+    border-radius: 8px;
+    background: var(--color-espresso);
+    color: #FFFFFF;
+    font-size: 13.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.order-drink-qty.is-done {
+    background: #5B6B60;
+    min-width: 30px;
+    height: 26px;
+    font-size: 12.5px;
+}
+
+.order-drink-info {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.order-drink-info strong {
+    font-size: 14px;
+    color: var(--color-espresso);
+    font-weight: 700;
+    line-height: 1.3;
+    word-break: break-word;
+}
+
+.order-drink-info small {
+    font-size: 12px;
+    color: var(--color-muted);
+}
+
+.order-drink-recipe-tag {
+    flex-shrink: 0;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: var(--radius-pill);
+    background: #EFE7E0;
+    color: var(--color-espresso);
+    white-space: nowrap;
+}
+
+.order-drink-recipe-tag.is-low {
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+}
+
+.order-drink-recipe-tag.is-missing {
+    background: #F2F4F7;
+    color: #64748B;
+}
+
+/* Modal xem công thức: từng món thu gọn riêng, mở 1 món tại 1 thời điểm */
+.recipe-modal-content {
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border);
+}
+
+.recipe-modal-hint {
+    font-size: 12.5px;
+    color: var(--color-muted);
+}
+
+.recipe-modal-item-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.recipe-modal-item {
+    background: #FAF8F5;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+
+.recipe-modal-item.is-open {
+    background: #FFFFFF;
+    border: 1.5px solid var(--color-primary);
+    box-shadow: var(--shadow-sm);
+}
+
+.recipe-modal-item-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+    min-height: 54px;
+}
+
+.recipe-modal-item-index {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: var(--radius-pill);
+    background: var(--color-primary-soft);
+    color: var(--color-espresso);
+    border: 1px solid #D9CCC2;
+    font-size: 12.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.recipe-modal-item.is-open .recipe-modal-item-index {
+    background: var(--color-espresso);
+    border-color: var(--color-espresso);
+    color: #FFFFFF;
+}
+
+.recipe-modal-item-info {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.recipe-modal-item-info strong {
+    font-size: 14.5px;
+    color: var(--color-espresso);
+    font-weight: 700;
+    line-height: 1.3;
+    word-break: break-word;
+}
+
+.recipe-modal-item-info small {
+    font-size: 12px;
+}
+
+.btn-modal-recipe-toggle {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    border: 1px solid #D5C6BA;
+    background: #EFE7E0;
+    color: var(--color-espresso);
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.btn-modal-recipe-toggle:hover,
+.btn-modal-recipe-toggle:focus-visible {
+    background: #E5D6C9;
+    border-color: var(--color-primary);
+    outline: none;
+}
+
+.btn-modal-recipe-toggle:focus-visible {
+    box-shadow: 0 0 0 3px rgba(121, 85, 72, 0.22);
+}
+
+.btn-modal-recipe-toggle[aria-expanded="true"] {
+    background: var(--color-espresso);
+    border-color: var(--color-espresso);
+    color: #FFFFFF;
+}
+
+.btn-modal-recipe-toggle.is-low {
+    background: var(--color-danger-soft);
+    border-color: #E7B3BA;
+    color: var(--color-danger);
+}
+
+.btn-modal-recipe-toggle.is-low[aria-expanded="true"] {
+    background: var(--color-danger);
+    border-color: var(--color-danger);
+    color: #FFFFFF;
+}
+
+.btn-modal-recipe-toggle.is-missing {
+    background: #F2F4F7;
+    border-color: #DDE2E8;
+    color: #52606D;
+}
+
+.btn-modal-recipe-toggle.is-missing[aria-expanded="true"] {
+    background: #52606D;
+    border-color: #52606D;
+    color: #FFFFFF;
+}
+
+.order-recipe-chevron {
+    width: 14px;
+    height: 14px;
+    transition: transform 0.16s ease;
+}
+
+.btn-modal-recipe-toggle[aria-expanded="true"] .order-recipe-chevron {
+    transform: rotate(90deg);
+}
+
+.recipe-modal-item-panel {
+    background: #FFFDF9;
+    border-top: 1px dashed var(--color-border);
+    padding: 10px 12px 12px;
+}
+
+.recipe-modal-table th {
+    font-size: 12px;
+    color: var(--color-muted);
+    font-weight: 700;
+    background: #FAF6F1;
+    white-space: nowrap;
+}
+
+.recipe-modal-item-foot {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-border-light);
+}
+
+.order-recipe-manage-link {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--color-primary);
+    text-decoration: none;
+}
+
+.order-recipe-manage-link:hover {
+    text-decoration: underline;
+}
+
+.order-ticket-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 8px;
+    border-top: 1px dashed var(--color-border);
+}
+
+.order-ticket-foot.is-compact {
+    padding-top: 6px;
+}
+
+.order-ticket-summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.order-ticket-summary strong,
+.order-ticket-foot.is-compact strong {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--color-espresso);
+}
+
+.order-detail-link {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--color-primary);
+    text-decoration: none;
+}
+
+.order-detail-link:hover {
+    text-decoration: underline;
+}
+
+.order-ticket-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.order-ticket-actions .btn {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
+}
+
+.btn-order-done {
+    background: var(--color-success);
+    border-color: var(--color-success);
+    color: #FFFFFF;
+}
+
+.btn-order-done:hover,
+.btn-order-done:focus-visible {
+    background: #226026;
+    border-color: #226026;
+    color: #FFFFFF;
+}
+
+.active-orders-empty {
+    text-align: center;
+    padding: 34px 18px;
+    border: 1.5px dashed var(--color-border);
+    border-radius: var(--radius-md);
+    background: #FAF8F5;
+    color: var(--color-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.active-orders-empty .icon {
+    width: 28px;
+    height: 28px;
+    color: var(--color-primary);
+}
+
+.active-orders-empty strong {
+    color: var(--color-espresso);
+    font-size: 14.5px;
+}
+
+.active-orders-empty p {
+    margin: 0;
+    font-size: 13px;
+}
+
+.recipe-total-qty {
+    color: #9A3412;
+    font-size: 13.5px;
+}
+
+.recipe-stock-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-subtle);
+    color: var(--color-text);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.recipe-stock-pill.is-low {
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+    font-weight: 700;
+}
+
+.table-danger-subtle > td {
+    background-color: #FFF5F5;
+}
+
+@media (max-width: 1199.98px) {
+    .active-orders-board {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .active-orders-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .order-drink-btn {
+        flex-wrap: wrap;
+    }
+    .order-drink-recipe-tag {
+        margin-left: 44px;
+    }
+    .recipe-modal-item-head {
+        flex-wrap: wrap;
+    }
+    .btn-modal-recipe-toggle {
+        margin-left: auto;
+        min-height: 40px;
+    }
+    .order-ticket-actions .btn {
+        min-height: 40px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .order-ticket,
+    .order-drink-btn,
+    .recipe-modal-item,
+    .btn-modal-recipe-toggle,
+    .order-recipe-chevron {
+        transition: none;
+    }
+    .order-drink-btn:hover,
+    .order-drink-btn:focus-visible {
+        transform: none;
+    }
+}
+
+/* =====================================================================
+   NHẬP / XUẤT EXCEL HÀNG LOẠT (.xlsx)
+   ===================================================================== */
+.excel-quick-actions,
+.excel-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.btn-excel-export {
+    background-color: #2E7D32;
+    border-color: #2E7D32;
+    color: #FFFFFF;
+    font-weight: 600;
+}
+
+.btn-excel-export:hover,
+.btn-excel-export:focus-visible {
+    background-color: #225E26;
+    border-color: #225E26;
+    color: #FFFFFF;
+}
+
+.excel-tools-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.excel-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.excel-panel {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    box-shadow: var(--shadow-xs);
+}
+
+.excel-panel-head {
+    margin-bottom: 14px;
+}
+
+.excel-panel-head h2 {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--color-espresso);
+    margin: 0 0 4px;
+}
+
+.excel-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+}
+
+.excel-mini-card {
+    background: #FAF8F5;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.excel-mini-card.is-featured {
+    background: #F6EFEA;
+    border-color: #C9B2A2;
+}
+
+.excel-mini-card.is-export {
+    background: #F2FAF3;
+    border-color: #B9DFBD;
+}
+
+.excel-mini-card h3 {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--color-espresso);
+    margin: 0;
+}
+
+.excel-mini-card p {
+    font-size: 13px;
+    color: var(--color-muted);
+    margin: 0;
+    flex: 1 1 auto;
+}
+
+.excel-import-form {
+    display: grid;
+    grid-template-columns: minmax(240px, 1.1fr) minmax(240px, 1.2fr) auto;
+    gap: 12px;
+    align-items: end;
+}
+
+.excel-import-submit .btn {
+    min-height: 38px;
+    white-space: nowrap;
+    font-weight: 700;
+}
+
+.excel-report-box {
+    background: var(--color-surface);
+    border: 1.5px solid var(--color-success);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+}
+
+.excel-report-box.has-errors {
+    border-color: #D97706;
+}
+
+.excel-report-head h2 {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--color-espresso);
+    margin: 0 0 2px;
+}
+
+.excel-report-table th,
+.excel-spec-table th {
+    font-size: 12.5px;
+    color: var(--color-muted);
+    background: #FAF6F1;
+}
+
+.excel-error-detail-cell {
+    background: #FEF2F2;
+    padding: 10px 14px;
+}
+
+@media (max-width: 991.98px) {
+    .excel-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .excel-import-form {
+        grid-template-columns: 1fr;
+    }
+}

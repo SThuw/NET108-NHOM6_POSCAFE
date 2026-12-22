@@ -98,7 +98,7 @@
                                                    required
                                                    class="form-control form-control-sm"
                                                    aria-label="Định lượng @ingName"
-                                                   placeholder="VD: 25 hoặc 15.5" />
+                                                   placeholder="VD: 25 hoặc 1" />
                                             <button type="submit" class="btn btn-sm btn-primary">Lưu</button>
                                         </form>
                                     </td>
@@ -124,7 +124,7 @@
                             </tbody>
                             <tfoot>
                                 <tr class="table-light">
-                                    <th colspan="5" class="text-end">Tổng giá cost / 1 phần (~500ml):</th>
+                                    <th colspan="5" class="text-end">Tổng giá cost / 1 phần:</th>
                                     <th class="text-end text-nowrap">@Model.TotalCost.ToString("N0") ₫</th>
                                     <th class="small text-muted text-nowrap">@Model.CostPercent.ToString("0.0")% giá bán</th>
                                 </tr>
@@ -139,7 +139,7 @@
             <section class="card border shadow-sm">
                 <div class="card-body">
                     <h2 class="h5 mb-2">Thêm nguyên liệu mới</h2>
-                    <p class="text-muted small mb-3">Nhập định lượng dùng cho 1 ly / 1 phần thành phẩm (hỗ trợ dấu chấm <code>.</code> hoặc dấu phẩy <code>,</code>).</p>
+                    <p class="text-muted small mb-3">Nhập định lượng dùng cho 1 ly / 1 phần thành phẩm (bắt buộc số nguyên với <code>g</code>, <code>ml</code>, <code>cái</code>, <code>hộp</code>, <code>gói</code>, <code>lát</code>, <code>quả</code>).</p>
 
                     @if (Model.TotalActiveIngredients == 0)
                     {
@@ -168,14 +168,14 @@
                                 </select>
                             </div>
                             <div>
-                                <label for="add-quantity-raw" class="form-label fw-semibold">Định lượng (0,01 – 100.000)</label>
+                                <label for="add-quantity-raw" class="form-label fw-semibold">Định lượng / 1 phần</label>
                                 <input id="add-quantity-raw"
                                        name="QuantityRequiredRaw"
                                        type="text"
                                        inputmode="decimal"
                                        required
                                        class="form-control"
-                                       placeholder="Ví dụ: 25 hoặc 15.5" />
+                                       placeholder="Ví dụ: 25 hoặc 1 (số nguyên với g/ml/cái/quả)" />
                             </div>
                             <button type="submit" class="btn btn-primary w-100">+ Thêm vào công thức</button>
                         </form>

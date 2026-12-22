@@ -594,6 +594,7 @@
             }
             resetOrder();
             showReceipt(lastReceipt, true);
+            window.dispatchEvent(new CustomEvent("cafepos:notifications-refresh"));
             notify(wasEditing ? `Đã cập nhật đơn ${lastReceipt.orderNumber}.` : `Đã ghi nhận đơn ${lastReceipt.orderNumber}.`);
         } catch (error) {
             if (error.rejected) pendingCheckout = null;

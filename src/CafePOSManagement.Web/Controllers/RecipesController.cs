@@ -123,7 +123,7 @@ public sealed class RecipesController(CafePosDbContext db) : Controller
             ["p23"] = new("p23", "Combo Bữa Sáng: Cafe Kem Trứng + Bánh Mì Chấm", [
                 new("Bột cà phê phin", "20 g"),
                 new("Sữa đặc", "20 ml"),
-                new("Lòng đỏ trứng gà", "1 cái"),
+                new("Lòng đỏ trứng gà", "1 quả"),
                 new("Đường cát", "10 g"),
                 new("Bánh mì chấm", "1 cái")
             ]),
@@ -331,9 +331,9 @@ public sealed class RecipesController(CafePosDbContext db) : Controller
             return RedirectToAction(nameof(Manage), new { productId = input.ProductId });
         }
 
-        if (!TryParseQuantity(input.QuantityRequiredRaw, out var quantity))
+        if (!TryParseQuantity(input.QuantityRequiredRaw, ingredient.Unit, out var quantity, out var qtyError))
         {
-            TempData["RecipeError"] = "Định lượng phải là số hợp lệ từ 0,01 đến 100.000.";
+            TempData["RecipeError"] = qtyError;
             return RedirectToAction(nameof(Manage), new { productId = input.ProductId });
         }
 
@@ -371,12 +371,6 @@ public sealed class RecipesController(CafePosDbContext db) : Controller
         if (string.IsNullOrWhiteSpace(productId))
             return NotFound();
 
-        if (!TryParseQuantity(quantityRequiredRaw, out var quantity))
-        {
-            TempData["RecipeError"] = "Định lượng cập nhật phải là số hợp lệ từ 0,01 đến 100.000.";
-            return RedirectToAction(nameof(Manage), new { productId });
-        }
-
         var recipeItem = await db.ProductRecipes
             .Include(r => r.Ingredient)
             .FirstOrDefaultAsync(r => r.Id == id && r.ProductId == productId);
@@ -387,11 +381,17 @@ public sealed class RecipesController(CafePosDbContext db) : Controller
             return RedirectToAction(nameof(Manage), new { productId });
         }
 
+        var unit = recipeItem.Ingredient?.Unit ?? string.Empty;
+        if (!TryParseQuantity(quantityRequiredRaw, unit, out var quantity, out var qtyError))
+        {
+            TempData["RecipeError"] = qtyError;
+            return RedirectToAction(nameof(Manage), new { productId });
+        }
+
         recipeItem.QuantityRequired = quantity;
         await db.SaveChangesAsync();
 
         var ingredientName = recipeItem.Ingredient?.Name ?? recipeItem.IngredientId;
-        var unit = recipeItem.Ingredient?.Unit ?? string.Empty;
         TempData["RecipeNotice"] = $"Đã cập nhật định lượng \"{ingredientName}\" thành {quantity:0.##} {unit}.".Trim();
 
         return RedirectToAction(nameof(Manage), new { productId });
@@ -422,21 +422,51 @@ public sealed class RecipesController(CafePosDbContext db) : Controller
         return RedirectToAction(nameof(Manage), new { productId });
     }
 
-    private static bool TryParseQuantity(string? raw, out decimal quantity)
+    private static readonly HashSet<string> DecimalAllowedUnits =
+        new(StringComparer.OrdinalIgnoreCase) { "kg", "l", "lít", "lit" };
+
+    private static bool TryParseQuantity(string? raw, string? unit, out decimal quantity, out string errorMessage)
     {
         quantity = 0m;
+        var normalizedUnit = (unit ?? string.Empty).Trim();
+        var allowDecimal = DecimalAllowedUnits.Contains(normalizedUnit);
+
         if (string.IsNullOrWhiteSpace(raw))
+        {
+            errorMessage = "Vui lòng nhập định lượng nguyên liệu.";
             return false;
+        }
 
         var normalized = raw.Trim().Replace(" ", string.Empty).Replace(',', '.');
         if (!decimal.TryParse(normalized, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var parsed))
+        {
+            errorMessage = "Định lượng phải là số hợp lệ.";
             return false;
+        }
+
+        if (!allowDecimal)
+        {
+            if (decimal.Truncate(parsed) != parsed || parsed < 1m || parsed > 100000m)
+            {
+                var unitLabel = string.IsNullOrEmpty(normalizedUnit) ? "này" : $"\"{normalizedUnit}\"";
+                errorMessage = $"Với đơn vị {unitLabel}, định lượng phải là số nguyên từ 1 đến 100.000.";
+                return false;
+            }
+
+            quantity = parsed;
+            errorMessage = string.Empty;
+            return true;
+        }
 
         var rounded = Math.Round(parsed, 2, MidpointRounding.AwayFromZero);
         if (rounded < 0.01m || rounded > 100000m)
+        {
+            errorMessage = $"Với đơn vị \"{normalizedUnit}\", định lượng phải từ 0,01 đến 100.000.";
             return false;
+        }
 
         quantity = rounded;
+        errorMessage = string.Empty;
         return true;
     }
 }

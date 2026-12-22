@@ -164,8 +164,8 @@ public sealed class DbOrderService(
                 }
                 if (db.Orders.Any(o => o.RequestId == input.RequestId))
                     throw new ValidationException("Mã yêu cầu đã được sử dụng cho một đơn hàng khác.");
-                if (order.Status == "Đã hủy")
-                    throw new ValidationException("Không thể chỉnh sửa đơn hàng đã hủy.");
+                if (order.Status is "Đã hủy" or "Hủy đơn" or "Hoàn thành")
+                    throw new ValidationException($"Không thể chỉnh sửa đơn hàng đang ở trạng thái \"{order.Status}\".");
 
                 var calculated = Calculate(input);
                 int? discountId = null;

@@ -11,7 +11,11 @@
             <h1>Quản lý công thức pha chế</h1>
             <p>Cấu hình định lượng nguyên vật liệu cho từng món trong thực đơn để đồng bộ trừ kho.</p>
         </div>
-        <a asp-controller="Products" asp-action="Index" class="btn btn-outline-secondary">Danh sách món</a>
+        <div class="excel-quick-actions">
+            <a asp-controller="ExcelTools" asp-action="Export" asp-route-type="recipes" class="btn btn-excel-export">Xuất Excel</a>
+            <a asp-controller="ExcelTools" asp-action="Index" asp-route-tab="recipes" class="btn btn-outline-secondary">Nhập / Tải mẫu</a>
+            <a asp-controller="Products" asp-action="Index" class="btn btn-outline-secondary">Danh sách món</a>
+        </div>
     </div>
 
     <div class="management-stats" aria-label="Thống kê công thức">

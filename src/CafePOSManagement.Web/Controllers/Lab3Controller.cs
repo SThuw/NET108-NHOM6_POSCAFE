@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 using CafePOSManagement.Web.DAL;
 using Microsoft.AspNetCore.Authorization;
 using CafePOSManagement.Web.Services;
+using CafePOSManagement.Web.Services.Interfaces;
+using System.Security.Claims;
 
 namespace CafePOSManagement.Web.Controllers;
 
@@ -21,10 +23,12 @@ public class Lab3ViewModel
 public class Lab3Controller : Controller
 {
     private readonly GeminiService _geminiService;
+    private readonly IInventoryService _inventoryService;
 
-    public Lab3Controller(GeminiService geminiService)
+    public Lab3Controller(GeminiService geminiService, IInventoryService inventoryService)
     {
         _geminiService = geminiService;
+        _inventoryService = inventoryService;
     }
     [HttpGet]
     public IActionResult Index(int aiPage = 1)
@@ -63,30 +67,48 @@ public class Lab3Controller : Controller
 
     [HttpPost]
     [IgnoreAntiforgeryToken]
-public IActionResult UpdateOrderStatus(long id, string newStatus)
-{
-    try
+    public async Task<IActionResult> UpdateOrderStatus(long id, string newStatus)
     {
-        // Lấy đơn hàng hiện tại từ DB
-        var order = OrderDAL.GetById(id);
-        if (order == null)
+        try
         {
-            return Json(new { success = false, message = "Không tìm thấy đơn hàng." });
+            var order = OrderDAL.GetById(id);
+            if (order == null)
+            {
+                return Json(new { success = false, message = "Không tìm thấy đơn hàng." });
+            }
+
+            if (order.Status is "Hoàn thành" or "Hủy đơn" or "Đã hủy")
+            {
+                return Json(new { success = false, message = $"Không thể đổi trạng thái đơn đã \"{order.Status}\"." });
+            }
+
+            if (newStatus is not ("Chờ nhận món" or "Hoàn thành" or "Hủy đơn"))
+            {
+                return Json(new { success = false, message = "Trạng thái cập nhật không hợp lệ." });
+            }
+
+            order.Status = newStatus;
+            OrderDAL.Update(order);
+
+            if (newStatus == "Hủy đơn")
+            {
+                var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                await _inventoryService.RestoreIngredientsForCanceledOrderAsync(id, currentUserId);
+            }
+
+            return Json(new
+            {
+                success = true,
+                message = newStatus == "Hủy đơn"
+                    ? "Đã hủy đơn và hoàn trả nguyên liệu về kho!"
+                    : "Cập nhật trạng thái thành công!"
+            });
         }
-
-        // Cập nhật trạng thái mới
-        order.Status = newStatus;
-        
-        // Gọi hàm Update có sẵn trong DAL (cập nhật Status và Note)
-        OrderDAL.Update(order);
-
-        return Json(new { success = true, message = "Cập nhật trạng thái thành công!" });
+        catch (Exception ex)
+        {
+            return Json(new { success = false, message = "Lỗi: " + ex.Message });
+        }
     }
-    catch (Exception ex)
-    {
-        return Json(new { success = false, message = "Lỗi: " + ex.Message });
-    }
-}
         [HttpPost]
     [IgnoreAntiforgeryToken]
     public async Task<IActionResult> SendAiMessage(string message)

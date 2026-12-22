@@ -126,6 +126,7 @@ builder.Services.AddScoped<IPosService, PosService>();
 builder.Services.AddScoped<IProductService, DbProductService>();
 builder.Services.AddScoped<IOrderService, DbOrderService>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
+builder.Services.AddScoped<CafePOSManagement.Web.Services.Excel.ExcelCatalogService>();
 builder.Services.AddHttpClient(); // Cần cho GeminiService
 builder.Services.AddScoped<GeminiService>(); // Đăng ký service AI
 // builder.Services.AddScoped<IProductService, ProductService>();   // in-memory fallback

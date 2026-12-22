@@ -98,6 +98,9 @@
     function renderDailyTrend(trend) {
         const canvas = document.getElementById("chart-daily-trend");
         if (!canvas || typeof Chart === "undefined") return;
+        const orderValues = Array.isArray(trend.orders) ? trend.orders : [];
+        const maxOrders = orderValues.length ? Math.max(0, ...orderValues) : 0;
+        const orderStep = Math.max(1, Math.ceil(maxOrders / 5));
         charts.dailyTrend?.destroy();
         charts.dailyTrend = new Chart(canvas.getContext("2d"), {
             type: "line",
@@ -106,7 +109,7 @@
                 datasets: [
                     { label: "Doanh thu kỳ này", data: trend.currentRevenue, borderColor: "#4E342E", backgroundColor: "rgba(78,52,46,.12)", borderWidth: 2.5, fill: true, tension: .35, pointRadius: 2, yAxisID: "y" },
                     { label: "Doanh thu kỳ trước", data: trend.previousRevenue, borderColor: "#D99B52", borderDash: [5, 5], borderWidth: 2, tension: .35, pointRadius: 2, yAxisID: "y" },
-                    { label: "Số lượng đơn", data: trend.orders, borderColor: "#4F772D", backgroundColor: "#4F772D", borderWidth: 2, tension: .3, pointRadius: 2, yAxisID: "y1" }
+                    { label: "Số lượng đơn", data: orderValues, borderColor: "#4F772D", backgroundColor: "#4F772D", borderWidth: 2, tension: .3, pointRadius: 2, yAxisID: "y1" }
                 ]
             },
             options: {
@@ -119,8 +122,18 @@
                 },
                 scales: {
                     x: { grid: { display: false } },
-                    y: { beginAtZero: true, grid: { color: "#F2ECE4" }, ticks: { callback: shortMoney } },
-                    y1: { position: "right", beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { callback: value => `${value} đơn` } }
+                    y: { beginAtZero: true, grid: { color: "#F2ECE4" }, ticks: { precision: 0, callback: shortMoney } },
+                    y1: {
+                        position: "right",
+                        beginAtZero: true,
+                        suggestedMax: Math.max(2, maxOrders),
+                        grid: { drawOnChartArea: false },
+                        ticks: {
+                            precision: 0,
+                            stepSize: orderStep,
+                            callback: value => Number.isInteger(value) ? `${num(value)} đơn` : ""
+                        }
+                    }
                 }
             }
         });
@@ -173,7 +186,7 @@
                 maintainAspectRatio: false,
                 interaction: { mode: "index", intersect: false },
                 plugins: { legend: { position: "bottom", labels: { usePointStyle: true, boxWidth: 8 } }, tooltip: { callbacks: { label: context => ` ${context.dataset.label}: ${vnd(context.parsed.y)}` } } },
-                scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: "#F2ECE4" }, ticks: { callback: shortMoney } } }
+                scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: "#F2ECE4" }, ticks: { precision: 0, callback: shortMoney } } }
             }
         });
     }
@@ -197,7 +210,7 @@
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: { legend: { display: false }, tooltip: { callbacks: { label: context => [` Doanh thu: ${vnd(context.parsed.y)}`, ` Lượng đơn: ${num(orders[context.dataIndex])} đơn`] } } },
-                scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: "#F2ECE4" }, ticks: { callback: shortMoney } } }
+                scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: "#F2ECE4" }, ticks: { precision: 0, callback: shortMoney } } }
             }
         });
     }

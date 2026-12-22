@@ -71,6 +71,7 @@ public sealed class IngredientsController(CafePosDbContext db) : Controller
     public async Task<IActionResult> Create(Ingredient input)
     {
         Normalize(input);
+        ValidateWholeNumbers(input);
         if (!ModelState.IsValid) return View(input);
 
         if (await db.Ingredients.AnyAsync(ingredient => ingredient.Code == input.Code))
@@ -120,6 +121,7 @@ public sealed class IngredientsController(CafePosDbContext db) : Controller
         if (ingredient is null) return NotFound();
 
         Normalize(input);
+        ValidateWholeNumbers(input);
         if (!ModelState.IsValid) return View(input);
 
         if (await db.Ingredients.AnyAsync(item => item.Id != id && item.Code == input.Code))
@@ -185,6 +187,16 @@ public sealed class IngredientsController(CafePosDbContext db) : Controller
         if (string.IsNullOrWhiteSpace(raw)) return false;
         var normalized = raw.Trim().Replace(" ", string.Empty).Replace(',', '.');
         return decimal.TryParse(normalized, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out value);
+    }
+
+    private void ValidateWholeNumbers(Ingredient input)
+    {
+        if (decimal.Truncate(input.StockQuantity) != input.StockQuantity)
+            ModelState.AddModelError(nameof(input.StockQuantity), "Số lượng tồn kho phải là số nguyên không âm.");
+        if (decimal.Truncate(input.MinThreshold) != input.MinThreshold)
+            ModelState.AddModelError(nameof(input.MinThreshold), "Ngưỡng cảnh báo phải là số nguyên không âm.");
+        if (decimal.Truncate(input.UnitPrice) != input.UnitPrice)
+            ModelState.AddModelError(nameof(input.UnitPrice), "Giá sỉ mỗi đơn vị phải là số nguyên VNĐ không âm.");
     }
 
     private static void Normalize(Ingredient input)
