@@ -48,12 +48,12 @@ public sealed class RevenueReportService(CafePosDbContext db)
         var totalRevenue = currentOrders.Sum(order => order.Total);
         var orderCount = currentOrders.Count;
         var totalCups = currentOrders.SelectMany(order => order.Items).Sum(item => item.Quantity);
-        var averageRevenue = orderCount == 0 ? 0 : totalRevenue / orderCount;
+        var averageRevenue = orderCount == 0 ? 0 : Math.Round(totalRevenue / orderCount, 0, MidpointRounding.AwayFromZero);
 
         var previousRevenue = previousOrders.Sum(order => order.Total);
         var previousOrderCount = previousOrders.Count;
         var previousCups = previousOrders.SelectMany(order => order.Items).Sum(item => item.Quantity);
-        var previousAverage = previousOrderCount == 0 ? 0 : previousRevenue / previousOrderCount;
+        var previousAverage = previousOrderCount == 0 ? 0 : Math.Round(previousRevenue / previousOrderCount, 0, MidpointRounding.AwayFromZero);
 
         var trend = BuildDailyTrend(currentOrders, previousOrders, fromDate.Date, numberOfDays);
         var categories = BuildCategories(currentOrders);
@@ -175,7 +175,7 @@ public sealed class RevenueReportService(CafePosDbContext db)
             currentRevenue.Add(total.Revenue);
             previousRevenue.Add(previousByDay.GetValueOrDefault(previousDate));
             orders.Add(total.OrderCount);
-            averageOrderValue.Add(total.OrderCount == 0 ? 0 : total.Revenue / total.OrderCount);
+            averageOrderValue.Add(total.OrderCount == 0 ? 0 : Math.Round(total.Revenue / total.OrderCount, 0, MidpointRounding.AwayFromZero));
             cups.Add(total.Cups);
         }
 
@@ -219,7 +219,7 @@ public sealed class RevenueReportService(CafePosDbContext db)
         var cash = orders.Where(order => order.PaymentMethod == "cash").Sum(order => order.Total);
         var card = orders.Where(order => order.PaymentMethod == "card").Sum(order => order.Total);
         var cashPercent = Percentage(cash, totalRevenue);
-        var cardPercent = Percentage(card, totalRevenue);
+        var cardPercent = Math.Min(Percentage(card, totalRevenue), Math.Max(0, 100 - cashPercent));
         return new RevenuePaymentsViewModel
         {
             CashPct = cashPercent,
@@ -238,7 +238,9 @@ public sealed class RevenueReportService(CafePosDbContext db)
                 Count = group.Count()
             });
 
-        var hours = Enumerable.Range(7, 16).ToArray();
+        var minHour = byHour.Count == 0 ? 7 : Math.Min(7, byHour.Keys.Min());
+        var maxHour = byHour.Count == 0 ? 22 : Math.Max(22, byHour.Keys.Max());
+        var hours = Enumerable.Range(minHour, maxHour - minHour + 1).ToArray();
         return new RevenuePeakHoursViewModel
         {
             Labels = hours.Select(hour => $"{hour:00}:00").ToArray(),

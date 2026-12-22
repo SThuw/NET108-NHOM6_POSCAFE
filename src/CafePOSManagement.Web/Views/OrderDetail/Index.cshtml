@@ -68,7 +68,7 @@
             <div><dt>Mã hóa đơn</dt><dd>@Model.Order.OrderNumber</dd></div>
             <div><dt>Trạng thái</dt><dd>@Model.Order.Status</dd></div>
             <div><dt>Nhân viên tạo đơn</dt><dd>@Model.EmployeeName</dd></div>
-            <div><dt>Ngày giờ tạo</dt><dd>@Model.Order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd></div>
+            <div><dt>Ngày giờ tạo</dt><dd>@Model.Order.CreatedAt.ToOffset(TimeSpan.FromHours(7)).ToString("dd/MM/yyyy HH:mm")</dd></div>
             <div><dt>Loại đơn</dt><dd>@(Model.Order.OrderType switch { "pickup" => "Mang đi", "delivery" => "Giao hàng", "dinein" => "Tại bàn", _ => Model.Order.OrderType })</dd></div>
             <div><dt>Thanh toán</dt><dd>@(Model.Order.PaymentMethod switch { "cash" => "Tiền mặt", "card" => "Thẻ ngân hàng", "wallet" => "Ví điện tử", _ => Model.Order.PaymentMethod })</dd></div>
         </dl>

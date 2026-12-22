@@ -6,4 +6,9 @@ public interface IInventoryService
         long orderId,
         string? userId,
         CancellationToken ct = default);
+
+    Task RestoreIngredientsForCanceledOrderAsync(
+        long orderId,
+        string? userId,
+        CancellationToken ct = default);
 }

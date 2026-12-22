@@ -7,7 +7,11 @@
 <div class="management-shell">
     <div class="management-heading">
         <div><p class="management-eyebrow">THỰC ĐƠN CAFE POS</p><h1>Quản lý sản phẩm</h1><p>Theo dõi món đang bán, cập nhật giá và quản lý thực đơn.</p></div>
-        <a asp-action="Create" asp-route-returnUrl="@returnUrl" class="btn btn-primary">+ Thêm món mới</a>
+        <div class="excel-quick-actions">
+            <a asp-controller="ExcelTools" asp-action="Export" asp-route-type="products" class="btn btn-excel-export">Xuất Excel</a>
+            <a asp-controller="ExcelTools" asp-action="Index" asp-route-tab="products" class="btn btn-outline-secondary">Nhập / Tải mẫu</a>
+            <a asp-action="Create" asp-route-returnUrl="@returnUrl" class="btn btn-primary">+ Thêm món mới</a>
+        </div>
     </div>
     @if (TempData["ProductNotice"] is string notice) { <div class="alert alert-success" role="status">@notice</div> }
     <div class="management-stats" aria-label="Thống kê sản phẩm">
