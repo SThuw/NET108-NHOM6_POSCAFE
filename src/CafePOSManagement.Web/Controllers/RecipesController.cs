@@ -25,7 +25,7 @@ public sealed class RecipesController(CafePosDbContext db) : Controller
             ]),
             ["p3"] = new("p3", "Bánh Croissant bơ", [
                 new("Bánh Croissant bơ", "1 cái")
-            ], "Hoặc nguyên liệu thô: bột mì 50 g, bơ lạt 30 g, sữa tươi 25 ml."),
+            ], "Bánh nhập sẵn, bán theo cái (không tự sản xuất)."),
             ["p4"] = new("p4", "Americano nóng", [
                 new("Cà phê hạt Espresso", "18 g")
             ], "Pha với 150 ml nước nóng."),
@@ -141,7 +141,19 @@ public sealed class RecipesController(CafePosDbContext db) : Controller
                 new("Sữa đặc", "15 ml"),
                 new("Syrup đường", "10 ml"),
                 new("Bánh Croissant trứng muối", "1 cái")
-            ])
+            ]),
+            ["p26"] = new("p26", "Bánh Croissant trứng muối", [
+                new("Bánh Croissant trứng muối", "1 cái")
+            ], "Bánh nhập sẵn, bán theo cái."),
+            ["p27"] = new("p27", "Bánh cuộn trà xanh", [
+                new("Bánh cuộn trà xanh", "1 cái")
+            ], "Bánh nhập sẵn, bán theo cái."),
+            ["p28"] = new("p28", "Bánh su kem", [
+                new("Bánh su kem", "1 hộp")
+            ], "Bánh nhập sẵn, bán theo hộp."),
+            ["p29"] = new("p29", "Bánh mì bơ tỏi", [
+                new("Bánh mì bơ tỏi", "1 cái")
+            ], "Bánh nhập sẵn, bán theo cái.")
         };
 
     [HttpGet]
@@ -151,11 +163,16 @@ public sealed class RecipesController(CafePosDbContext db) : Controller
         var trimmedSearch = search?.Trim() ?? string.Empty;
         var selectedCategoryId = categoryId?.Trim() ?? string.Empty;
 
-        var recipeCounts = await db.ProductRecipes
+        var recipeStats = await db.ProductRecipes
             .AsNoTracking()
             .GroupBy(r => r.ProductId)
-            .Select(g => new { ProductId = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.ProductId, x => x.Count);
+            .Select(g => new
+            {
+                ProductId = g.Key,
+                Count = g.Count(),
+                Cost = g.Sum(r => r.QuantityRequired * (r.Ingredient != null ? r.Ingredient.UnitPrice : 0m))
+            })
+            .ToDictionaryAsync(x => x.ProductId);
 
         var allProducts = await db.Products
             .AsNoTracking()
@@ -175,15 +192,20 @@ public sealed class RecipesController(CafePosDbContext db) : Controller
             .ToListAsync();
 
         var summaries = allProducts
-            .Select(p => new RecipeProductSummaryItem(
-                p.Id,
-                p.Name,
-                p.CategoryId,
-                p.CategoryName,
-                p.ImageUrl,
-                p.Price,
-                p.IsAvailable,
-                recipeCounts.GetValueOrDefault(p.Id, 0)))
+            .Select(p =>
+            {
+                var stat = recipeStats.GetValueOrDefault(p.Id);
+                return new RecipeProductSummaryItem(
+                    p.Id,
+                    p.Name,
+                    p.CategoryId,
+                    p.CategoryName,
+                    p.ImageUrl,
+                    p.Price,
+                    p.IsAvailable,
+                    stat?.Count ?? 0,
+                    stat?.Cost ?? 0m);
+            })
             .ToList();
 
         var totalProducts = summaries.Count;
@@ -268,6 +290,8 @@ public sealed class RecipesController(CafePosDbContext db) : Controller
 
         StandardRecipes.TryGetValue(product.Id, out var suggestion);
 
+        var totalCost = recipeItems.Sum(r => r.QuantityRequired * (r.Ingredient?.UnitPrice ?? 0m));
+
         return View(new RecipeManageViewModel
         {
             Product = product,
@@ -275,7 +299,8 @@ public sealed class RecipesController(CafePosDbContext db) : Controller
             Items = recipeItems,
             AvailableIngredients = availableIngredients,
             TotalActiveIngredients = activeIngredients.Count,
-            StandardSuggestion = suggestion
+            StandardSuggestion = suggestion,
+            TotalCost = totalCost
         });
     }
 

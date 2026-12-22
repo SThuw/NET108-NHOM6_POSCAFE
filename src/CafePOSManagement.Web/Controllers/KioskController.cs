@@ -17,11 +17,11 @@ public sealed class KioskController(CafePosDbContext db, IOrderService orders) :
         new()
         {
             Tag = "COMBO ƯU ĐÃI SÁNG",
-            Badge = "TIẾT KIỆM 25%",
+            Badge = "TIẾT KIỆM 20%",
             Title = "Cà Phê Sữa Đá & Croissant Nướng",
             Subtitle = "Khởi đầu ngày mới tràn đầy năng lượng cùng bộ đôi cà phê truyền thống & bánh nướng bơ tỏi.",
-            Price = 69000,
-            OriginalPrice = 95000,
+            Price = 59000,
+            OriginalPrice = 74000,
             ImageUrl = "/images/kiosk/banner1.png"
         },
         new()
@@ -30,8 +30,8 @@ public sealed class KioskController(CafePosDbContext db, IOrderService orders) :
             Badge = "THANH NHIỆT",
             Title = "Cold Brew Cam Sả & Trà Trái Cây",
             Subtitle = "Cà phê ủ lạnh 16 tiếng kết hợp tép cam mọng nước và sả thanh, sảng khoái từng ngụm.",
-            Price = 45000,
-            OriginalPrice = 55000,
+            Price = 39000,
+            OriginalPrice = 45000,
             ImageUrl = "/images/kiosk/banner2.png"
         },
         new()
@@ -40,8 +40,8 @@ public sealed class KioskController(CafePosDbContext db, IOrderService orders) :
             Badge = "VIP MEMBER",
             Title = "Tích Điểm Nhận Ưu Đãi Lên Đến 15%",
             Subtitle = "Nhập số điện thoại tại quầy Kiosk để nhận ngay chiết khấu thành viên tự động khi thanh toán.",
-            Price = 39000,
-            OriginalPrice = 45000,
+            Price = 29000,
+            OriginalPrice = 35000,
             ImageUrl = "/images/kiosk/banner3.png"
         }
     ];

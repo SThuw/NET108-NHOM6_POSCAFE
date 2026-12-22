@@ -157,10 +157,10 @@ public sealed class IngredientsController(CafePosDbContext db) : Controller
 
         if (!TryParseDecimal(amount, out var parsedAmount) ||
             parsedAmount <= 0 ||
-            decimal.Round(parsedAmount, 2) != parsedAmount ||
+            decimal.Truncate(parsedAmount) != parsedAmount ||
             parsedAmount > MaximumQuantity - ingredient.StockQuantity)
         {
-            TempData["IngredientError"] = "Số lượng nhập phải lớn hơn 0, tối đa 2 chữ số thập phân và không vượt giới hạn tồn kho.";
+            TempData["IngredientError"] = "Số lượng nhập phải là số nguyên lớn hơn 0 và không vượt giới hạn tồn kho.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -175,7 +175,7 @@ public sealed class IngredientsController(CafePosDbContext db) : Controller
         });
 
         await db.SaveChangesAsync();
-        TempData["IngredientNotice"] = $"Đã nhập thêm {parsedAmount:N2} {ingredient.Unit} {ingredient.Name}.";
+        TempData["IngredientNotice"] = $"Đã nhập thêm {parsedAmount:N0} {ingredient.Unit} {ingredient.Name}.";
         return RedirectToAction(nameof(Index));
     }
 
