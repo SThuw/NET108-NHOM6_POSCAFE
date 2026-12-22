@@ -219,6 +219,212 @@ public sealed class InventoryService(CafePosDbContext db)
         await db.SaveChangesAsync(ct);
     }
 
+    public async Task AdjustIngredientsForUpdatedOrderAsync(
+        long orderId,
+        string? userId,
+        CancellationToken ct = default)
+    {
+        if (orderId <= 0)
+            throw new ArgumentException("Mã đơn hàng không hợp lệ.", nameof(orderId));
+
+        if (db.Database.CurrentTransaction is not null)
+        {
+            await AdjustCoreAsync(orderId, userId, ct);
+            return;
+        }
+
+        var strategy = db.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction =
+                await db.Database.BeginTransactionAsync(
+                    IsolationLevel.Serializable, ct);
+
+            try
+            {
+                await AdjustCoreAsync(orderId, userId, ct);
+                await transaction.CommitAsync(ct);
+            }
+            catch
+            {
+                await transaction.RollbackAsync(CancellationToken.None);
+                db.ChangeTracker.Clear();
+                throw;
+            }
+        });
+    }
+
+    private async Task AdjustCoreAsync(
+        long orderId,
+        string? userId,
+        CancellationToken ct)
+    {
+        var order = await db.Orders
+            .FromSqlInterpolated(
+                $"SELECT * FROM [Orders] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {orderId}")
+            .SingleOrDefaultAsync(ct);
+
+        if (order == null)
+            throw new InvalidOperationException($"Không tìm thấy đơn hàng #{orderId}.");
+
+        if (order.Status is "Hủy đơn" or "Đã hủy")
+            throw new InvalidOperationException(
+                $"Không thể điều chỉnh kho cho đơn hàng {order.OrderNumber} đã bị hủy.");
+
+        var deductReason = $"Bán đơn {order.OrderNumber}";
+        var adjustReason = $"Điều chỉnh sửa đơn {order.OrderNumber}";
+
+        // Tính lượng nguyên liệu ròng đã trừ trước đó cho đơn này.
+        var previousDeducted = await db.InventoryLogs
+            .AsNoTracking()
+            .Where(x => x.Reason == deductReason || x.Reason == adjustReason)
+            .GroupBy(x => x.IngredientId)
+            .Select(g => new { IngredientId = g.Key, NetDeducted = g.Sum(x => -x.ChangeAmount) })
+            .ToDictionaryAsync(x => x.IngredientId, x => x.NetDeducted, ct);
+
+        // Nếu đơn chưa từng được trừ kho (ví dụ đơn cũ trước khi tích hợp kho) thì trừ như đơn mới.
+        if (previousDeducted.Count == 0)
+        {
+            await DeductCoreAsync(orderId, userId, ct);
+            return;
+        }
+
+        // Lấy chi tiết đơn hàng mới.
+        var orderItems = await db.OrderItems
+            .AsNoTracking()
+            .Where(x => x.OrderId == orderId)
+            .Select(x => new { x.ProductId, x.ProductName, x.Quantity })
+            .ToListAsync(ct);
+
+        if (orderItems.Count == 0)
+            throw new InvalidOperationException("Đơn hàng không có sản phẩm.");
+
+        var productIds = orderItems.Select(x => x.ProductId).Distinct().ToArray();
+
+        var recipes = await db.ProductRecipes
+            .AsNoTracking()
+            .Where(x => productIds.Contains(x.ProductId))
+            .Select(x => new { x.ProductId, x.IngredientId, x.QuantityRequired })
+            .ToListAsync(ct);
+
+        var productsWithoutRecipe = orderItems
+            .Where(x => !recipes.Any(r => r.ProductId == x.ProductId))
+            .Select(x => x.ProductName)
+            .Distinct()
+            .ToList();
+
+        if (productsWithoutRecipe.Count > 0)
+        {
+            throw new InvalidOperationException(
+                "Chưa cấu hình công thức cho: " +
+                string.Join(", ", productsWithoutRecipe));
+        }
+
+        var requiredIngredients = new Dictionary<string, decimal>();
+        foreach (var item in orderItems)
+        {
+            foreach (var recipe in recipes.Where(x => x.ProductId == item.ProductId))
+            {
+                var required = recipe.QuantityRequired * item.Quantity;
+                if (required <= 0)
+                    throw new InvalidOperationException("Định lượng nguyên liệu không hợp lệ.");
+
+                requiredIngredients.TryGetValue(recipe.IngredientId, out var current);
+                requiredIngredients[recipe.IngredientId] = current + required;
+            }
+        }
+
+        var allIngredientIds = previousDeducted.Keys
+            .Union(requiredIngredients.Keys)
+            .Distinct()
+            .OrderBy(id => id)
+            .ToArray();
+
+        var deltas = new Dictionary<string, decimal>();
+        foreach (var ingredientId in allIngredientIds)
+        {
+            previousDeducted.TryGetValue(ingredientId, out var prev);
+            requiredIngredients.TryGetValue(ingredientId, out var next);
+            var delta = next - prev; // > 0: cần trừ thêm; < 0: cần hoàn lại
+            if (delta != 0)
+                deltas[ingredientId] = delta;
+        }
+
+        if (deltas.Count == 0)
+            return;
+
+        var deltaIds = deltas.Keys.ToArray();
+        var ingredients = await db.Ingredients
+            .AsNoTracking()
+            .Where(x => deltaIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, ct);
+
+        // Kiểm tra trước các nguyên liệu cần trừ thêm.
+        foreach (var pair in deltas.Where(x => x.Value > 0))
+        {
+            if (!ingredients.TryGetValue(pair.Key, out var ingredient))
+                throw new InvalidOperationException($"Không tìm thấy nguyên liệu {pair.Key}.");
+
+            if (!ingredient.IsActive)
+                throw new InvalidOperationException($"Nguyên liệu {ingredient.Name} đã ngừng hoạt động.");
+
+            if (ingredient.StockQuantity < pair.Value)
+            {
+                throw new InvalidOperationException(
+                    $"Không đủ {ingredient.Name}. " +
+                    $"Tồn kho: {ingredient.StockQuantity} {ingredient.Unit}, " +
+                    $"Cần thêm: {pair.Value} {ingredient.Unit}.");
+            }
+        }
+
+        foreach (var pair in deltas.OrderBy(x => x.Key))
+        {
+            var ingredientId = pair.Key;
+            var delta = pair.Value;
+            var ingredient = ingredients.GetValueOrDefault(ingredientId);
+
+            if (delta > 0)
+            {
+                var affectedRows = await db.Ingredients
+                    .Where(x => x.Id == ingredientId && x.StockQuantity >= delta && x.IsActive)
+                    .ExecuteUpdateAsync(setters =>
+                        setters.SetProperty(x => x.StockQuantity, x => x.StockQuantity - delta), ct);
+
+                if (affectedRows != 1)
+                {
+                    throw new InvalidOperationException(
+                        $"Tồn kho nguyên liệu {ingredient?.Name ?? ingredientId} " +
+                        "đã thay đổi hoặc không đủ để xuất thêm.");
+                }
+            }
+            else
+            {
+                var restoreAmount = -delta;
+                var affectedRows = await db.Ingredients
+                    .Where(x => x.Id == ingredientId)
+                    .ExecuteUpdateAsync(setters =>
+                        setters.SetProperty(x => x.StockQuantity, x => x.StockQuantity + restoreAmount), ct);
+
+                if (affectedRows != 1)
+                {
+                    throw new InvalidOperationException(
+                        $"Không tìm thấy nguyên liệu {ingredient?.Name ?? ingredientId} để hoàn kho.");
+                }
+            }
+
+            db.InventoryLogs.Add(new InventoryLog
+            {
+                IngredientId = ingredientId,
+                ChangeAmount = -delta, // - khi trừ thêm, + khi hoàn lại
+                Reason = adjustReason,
+                CreatedByUserId = userId,
+                CreatedAt = DateTimeOffset.UtcNow
+            });
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task RestoreIngredientsForCanceledOrderAsync(
         long orderId,
         string? userId,
@@ -268,6 +474,7 @@ public sealed class InventoryService(CafePosDbContext db)
             throw new InvalidOperationException($"Không tìm thấy đơn hàng #{orderId}.");
 
         var deductReason = $"Bán đơn {order.OrderNumber}";
+        var adjustReason = $"Điều chỉnh sửa đơn {order.OrderNumber}";
         var restoreReason = $"Hoàn kho hủy đơn {order.OrderNumber}";
 
         // Chống hoàn kho lặp lại.
@@ -276,9 +483,10 @@ public sealed class InventoryService(CafePosDbContext db)
 
         var deductedLogs = await db.InventoryLogs
             .AsNoTracking()
-            .Where(x => x.Reason == deductReason && x.ChangeAmount < 0)
+            .Where(x => x.Reason == deductReason || x.Reason == adjustReason)
             .GroupBy(x => x.IngredientId)
             .Select(g => new { IngredientId = g.Key, Amount = g.Sum(x => -x.ChangeAmount) })
+            .Where(x => x.Amount > 0)
             .ToListAsync(ct);
 
         if (deductedLogs.Count == 0)

@@ -22,12 +22,18 @@ public sealed class IngredientsController(CafePosDbContext db) : Controller
             .ThenBy(ingredient => ingredient.Name)
             .ToListAsync();
 
-        var usedByIngredient = await db.InventoryLogs
+        var usedRows = await db.InventoryLogs
             .AsNoTracking()
-            .Where(log => log.ChangeAmount < 0)
+            .Where(log =>
+                log.ChangeAmount < 0 ||
+                log.Reason.StartsWith("Hoàn kho hủy đơn ") ||
+                log.Reason.StartsWith("Điều chỉnh sửa đơn "))
             .GroupBy(log => log.IngredientId)
             .Select(g => new { IngredientId = g.Key, Used = g.Sum(x => -x.ChangeAmount) })
-            .ToDictionaryAsync(x => x.IngredientId, x => x.Used);
+            .ToListAsync();
+
+        var usedByIngredient = usedRows
+            .ToDictionary(x => x.IngredientId, x => Math.Max(0m, x.Used));
 
         var recipeCountByIngredient = await db.ProductRecipes
             .AsNoTracking()
