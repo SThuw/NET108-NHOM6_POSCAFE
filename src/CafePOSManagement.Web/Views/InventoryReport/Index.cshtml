@@ -345,7 +345,7 @@
                                 <td>@log.Unit</td>
                                 <td style="text-align:right">
                                     <span class="inv-change @(log.ChangeAmount >= 0 ? "pos" : "neg")">
-                                        @(log.ChangeAmount >= 0 ? "+" : "")@log.ChangeAmount.ToString("N2")
+                                        @(log.ChangeAmount >= 0 ? "+" : "")@log.ChangeAmount.ToString("0.##")
                                     </span>
                                 </td>
                                 <td>@log.Reason</td>
