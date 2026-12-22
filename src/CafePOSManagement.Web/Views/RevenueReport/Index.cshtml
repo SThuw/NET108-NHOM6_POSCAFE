@@ -8,10 +8,8 @@
     string TrendText(double value) => $"{(value >= 0 ? "+" : "")}{value:N1}%";
 }
 
-<style>
-    @@import url('@Url.Content("~/lib/bootstrap-icons/bootstrap-icons.min.css")');
-    @@import url('@Url.Content("~/css/revenue-report.css")');
-</style>
+<link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/revenue-report.css" asp-append-version="true" />
 
 <div class="rev-dashboard" id="revenue-dashboard">
     <!-- HÀNG 1: HEADER & THANH BỘ LỌC -->
@@ -57,6 +55,7 @@
                 <label for="rev-to-date">Đến ngày</label>
                 <input id="rev-to-date" name="toDate" type="date" value="@Model.ToDate" required />
             </div>
+            <input type="hidden" id="rev-other-expense-hidden" name="otherExpense" value="@Model.ProfitSummary.OtherExpenses.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" />
             <button type="submit" class="rev-btn-espresso">
                 <i class="bi bi-funnel-fill me-1" aria-hidden="true"></i>Xem thống kê
             </button>
@@ -87,12 +86,12 @@
                 <div class="rev-kpi-top">
                     <div class="rev-kpi-label-wrap">
                         <span class="rev-kpi-icon espresso"><i class="bi bi-cash-stack" aria-hidden="true"></i></span>
-                        <span class="rev-kpi-label">Tổng doanh thu</span>
+                        <span class="rev-kpi-label">Tổng doanh thu (gồm VAT)</span>
                     </div>
                     <span id="kpi-revenue-trend" class="rev-trend-badge @TrendClass(Model.Kpis.Revenue.Growth)">@TrendText(Model.Kpis.Revenue.Growth)</span>
                 </div>
                 <div id="kpi-revenue-value" class="rev-kpi-value">@Model.Kpis.Revenue.Value.ToString("N0") ₫</div>
-                <div id="kpi-revenue-sub" class="rev-kpi-sub">@Model.Kpis.Revenue.Sub</div>
+                <div id="kpi-revenue-sub" class="rev-kpi-sub">Đã gồm thuế VAT (@Model.ProfitSummary.TaxAmount.ToString("N0") ₫) · @Model.Kpis.Revenue.Sub</div>
                 <div class="rev-sparkline-wrap"><canvas id="spark-revenue" aria-label="Biểu đồ thu nhỏ doanh thu"></canvas></div>
             </article>
 
@@ -136,6 +135,223 @@
             </article>
         </section>
 
+        <!-- KHU VỰC TÀI CHÍNH: MODERN FINANCIAL DASHBOARD -->
+        <section class="fin-section" aria-label="Phân tích tài chính và khấu trừ doanh thu">
+            <div class="fin-section-head">
+                <div>
+                    <h2>Phân tích lợi nhuận &amp; khấu trừ doanh thu</h2>
+                    <p>Đồng bộ trực tiếp từ tổng doanh thu đã gồm thuế VAT, sau đó khấu trừ lần lượt thuế, giá vốn nguyên liệu và chi phí khác.</p>
+                </div>
+                <span class="fin-sync-pill">
+                    <i class="bi bi-shield-check" aria-hidden="true"></i>
+                    Dữ liệu thật · Tự cập nhật khi nhập chi phí
+                </span>
+            </div>
+
+            <!-- TẦNG 1: 4 THẺ THỐNG KÊ TÀI CHÍNH -->
+            <div class="fin-kpi-grid">
+                <article class="fin-kpi-card">
+                    <div class="fin-kpi-head">
+                        <span class="fin-kpi-icon espresso"><i class="bi bi-receipt" aria-hidden="true"></i></span>
+                        <span class="fin-kpi-label">Doanh thu thuần</span>
+                    </div>
+                    <div id="fin-kpi-net-sales" class="fin-kpi-value">@Model.ProfitSummary.NetSalesBeforeTax.ToString("N0") ₫</div>
+                    <div id="fin-kpi-net-sales-sub" class="fin-kpi-sub">Tổng thu gồm VAT: @Model.ProfitSummary.TotalRevenue.ToString("N0") ₫</div>
+                </article>
+
+                <article class="fin-kpi-card">
+                    <div class="fin-kpi-head">
+                        <span class="fin-kpi-icon caramel"><i class="bi bi-box-seam" aria-hidden="true"></i></span>
+                        <span class="fin-kpi-label">Giá vốn nguyên liệu</span>
+                    </div>
+                    <div id="fin-kpi-cogs" class="fin-kpi-value">@Model.ProfitSummary.IngredientCost.ToString("N0") ₫</div>
+                    <div id="fin-kpi-cogs-sub" class="fin-kpi-sub">Chiếm @Model.ProfitSummary.IngredientCostPct.ToString("N1")% doanh thu thuần</div>
+                </article>
+
+                <article class="fin-kpi-card">
+                    <div class="fin-kpi-head">
+                        <span class="fin-kpi-icon latte"><i class="bi bi-sliders" aria-hidden="true"></i></span>
+                        <span class="fin-kpi-label">Chi phí khác</span>
+                    </div>
+                    <div id="fin-kpi-other-exp" class="fin-kpi-value">@Model.ProfitSummary.OtherExpenses.ToString("N0") ₫</div>
+                    <div id="fin-kpi-other-exp-sub" class="fin-kpi-sub">0 khoản mục · 0,0% doanh thu thuần</div>
+                </article>
+
+                <article class="fin-kpi-card is-highlight @(Model.ProfitSummary.NetProfit < 0 ? "is-negative" : "")" id="fin-kpi-profit-card">
+                    <div class="fin-kpi-head">
+                        <span class="fin-kpi-icon matcha"><i class="bi bi-wallet2" aria-hidden="true"></i></span>
+                        <span class="fin-kpi-label">Lợi nhuận ròng</span>
+                        <span id="fin-kpi-margin-badge" class="fin-margin-badge @(Model.ProfitSummary.NetProfit < 0 ? "is-negative" : "")">@Model.ProfitSummary.NetMarginPct.ToString("N1")%</span>
+                    </div>
+                    <div id="fin-kpi-net-profit" class="fin-kpi-value @(Model.ProfitSummary.NetProfit < 0 ? "is-negative" : "")">@Model.ProfitSummary.NetProfit.ToString("N0") ₫</div>
+                    <div id="fin-kpi-net-profit-sub" class="fin-kpi-sub">Tỷ suất lợi nhuận ròng trên doanh thu thuần</div>
+                </article>
+            </div>
+
+            <!-- TẦNG 2: BIỂU ĐỒ WATERFALL & DOUGHNUT -->
+            <div class="fin-charts-grid">
+                <article class="rev-card fin-chart-card">
+                    <div class="rev-card-header mb-2">
+                        <div>
+                            <h3 class="rev-card-title">
+                                <i class="bi bi-bar-chart-steps" style="color:#4E342E" aria-hidden="true"></i>
+                                Biểu đồ Waterfall — Quá trình khấu trừ doanh thu
+                            </h3>
+                            <p class="rev-card-subtitle">Từ Tổng doanh thu (gồm VAT) trừ dần thuế, vốn nguyên liệu và chi phí khác ra Lợi nhuận ròng</p>
+                        </div>
+                    </div>
+                    <div class="fin-chart-box">
+                        <canvas id="chart-profit-waterfall" aria-label="Biểu đồ Waterfall quá trình khấu trừ doanh thu"></canvas>
+                    </div>
+                </article>
+
+                <article class="rev-card fin-chart-card">
+                    <div class="rev-card-header mb-2">
+                        <div>
+                            <h3 class="rev-card-title">
+                                <i class="bi bi-pie-chart-fill" style="color:#A16236" aria-hidden="true"></i>
+                                Tỷ trọng Chi phí &amp; Lợi nhuận
+                            </h3>
+                            <p class="rev-card-subtitle">Cơ cấu phân bổ trên tổng doanh thu thu từ khách (gồm VAT)</p>
+                        </div>
+                    </div>
+                    <div class="fin-donut-layout">
+                        <div class="fin-donut-wrap">
+                            <canvas id="chart-cost-profit-donut" aria-label="Biểu đồ Doughnut tỷ trọng chi phí và lợi nhuận"></canvas>
+                        </div>
+                        <div id="fin-donut-legend" class="rev-donut-legend"></div>
+                    </div>
+                </article>
+            </div>
+
+            <!-- TẦNG 3: BẢNG CHI TIẾT KHẤU TRỪ (CHỈNH SỬA & THÊM MỤC CHI PHÍ) -->
+            <article class="rev-card fin-ledger-card">
+                <div class="fin-ledger-toolbar">
+                    <div>
+                        <h3 class="rev-card-title">
+                            <i class="bi bi-table" style="color:#4E342E" aria-hidden="true"></i>
+                            Bảng chi tiết khấu trừ doanh thu
+                        </h3>
+                        <p class="rev-card-subtitle">Chỉnh sửa trực tiếp hoặc thêm các khoản chi phí khác (mặt bằng, điện nước, nhân sự...) — mọi số liệu và biểu đồ tự cập nhật tức thì.</p>
+                    </div>
+                    <div class="fin-toolbar-actions">
+                        <button type="button" id="fin-add-expense-btn" class="rev-btn-espresso">
+                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Thêm mục chi phí
+                        </button>
+                        <button type="button" id="rev-apply-expense-btn" class="btn btn-sm btn-outline-secondary fin-tool-btn">
+                            <i class="bi bi-bookmark-check me-1" aria-hidden="true"></i>Lưu theo bộ lọc
+                        </button>
+                        <button type="button" id="fin-reset-expenses-btn" class="btn btn-sm btn-outline-secondary fin-tool-btn">
+                            Đặt lại chi phí
+                        </button>
+                    </div>
+                </div>
+
+                <div class="fin-quick-chips" aria-label="Thêm nhanh mục chi phí thường gặp">
+                    <span class="fin-chip-label">Thêm nhanh:</span>
+                    <button type="button" class="fin-chip-btn" data-quick-expense="Thuê mặt bằng">+ Mặt bằng</button>
+                    <button type="button" class="fin-chip-btn" data-quick-expense="Điện &amp; Nước">+ Điện nước</button>
+                    <button type="button" class="fin-chip-btn" data-quick-expense="Lương nhân viên">+ Nhân sự</button>
+                    <button type="button" class="fin-chip-btn" data-quick-expense="Ly, ống hút &amp; bao bì">+ Bao bì</button>
+                    <button type="button" class="fin-chip-btn" data-quick-expense="Marketing &amp; khuyến mãi">+ Marketing</button>
+                </div>
+
+                <div class="fin-ledger-table-wrap">
+                    <table class="fin-ledger-table">
+                        <thead>
+                            <tr>
+                                <th class="col-item">Hạng mục</th>
+                                <th class="col-note">Diễn giải / Ghi chú</th>
+                                <th class="text-end col-pct">Tỷ trọng</th>
+                                <th class="text-end col-amount">Số tiền (VNĐ)</th>
+                                <th class="text-center col-action">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="fw-semibold">Tiền hàng niêm yết</td>
+                                <td class="text-muted">Tổng giá bán các món hoàn thành trước giảm giá &amp; chưa gồm VAT</td>
+                                <td class="text-end fin-num" id="fin-pct-gross">—</td>
+                                <td class="text-end fin-num fw-semibold" id="ded-gross-sales">@Model.ProfitSummary.GrossSales.ToString("N0") ₫</td>
+                                <td class="text-center text-muted small">Tự động</td>
+                            </tr>
+                            <tr>
+                                <td>(−) Giảm giá / Khuyến mãi</td>
+                                <td class="text-muted">Chiết khấu áp dụng trực tiếp trên hóa đơn</td>
+                                <td class="text-end fin-num" id="fin-pct-discount">—</td>
+                                <td class="text-end fin-num text-danger" id="ded-discount">−@Model.ProfitSummary.DiscountAmount.ToString("N0") ₫</td>
+                                <td class="text-center text-muted small">Tự động</td>
+                            </tr>
+                            <tr>
+                                <td>(+) Thuế VAT thu hộ</td>
+                                <td class="text-muted">Thuế giá trị gia tăng cộng thêm vào hóa đơn thanh toán</td>
+                                <td class="text-end fin-num" id="fin-pct-tax-add">—</td>
+                                <td class="text-end fin-num fin-text-add" id="ded-tax-add">+@Model.ProfitSummary.TaxAmount.ToString("N0") ₫</td>
+                                <td class="text-center text-muted small">Tự động</td>
+                            </tr>
+                            <tr class="is-subtotal">
+                                <td><strong>= Tổng doanh thu (gồm VAT)</strong></td>
+                                <td class="text-muted">Khớp chính xác với thẻ Tổng doanh thu khách hàng thực trả</td>
+                                <td class="text-end fin-num fw-bold">100,0%</td>
+                                <td class="text-end fin-num fw-bold" id="ded-total-revenue">@Model.ProfitSummary.TotalRevenue.ToString("N0") ₫</td>
+                                <td class="text-center text-muted small">Khớp</td>
+                            </tr>
+                            <tr>
+                                <td>(−) Thuế VAT phải nộp</td>
+                                <td class="text-muted">Tách phần thuế đã thu hộ ra khỏi doanh thu thực của quán</td>
+                                <td class="text-end fin-num" id="fin-pct-tax">—</td>
+                                <td class="text-end fin-num text-danger" id="ded-tax">−@Model.ProfitSummary.TaxAmount.ToString("N0") ₫</td>
+                                <td class="text-center text-muted small">Tự động</td>
+                            </tr>
+                            <tr class="is-subtotal">
+                                <td><strong>= Doanh thu thuần (sau VAT)</strong></td>
+                                <td class="text-muted">Doanh thu cơ sở trước khi trừ giá vốn nguyên liệu &amp; chi phí</td>
+                                <td class="text-end fin-num fw-bold" id="fin-pct-net-sales">—</td>
+                                <td class="text-end fin-num fw-bold" id="ded-net-sales">@Model.ProfitSummary.NetSalesBeforeTax.ToString("N0") ₫</td>
+                                <td class="text-center text-muted small">Cơ sở</td>
+                            </tr>
+                            <tr>
+                                <td>(−) Giá vốn nguyên liệu (COGS)</td>
+                                <td class="text-muted">
+                                    Tính từ định lượng công thức pha chế × giá sỉ nguyên liệu
+                                    @if (Model.ProfitSummary.MissingRecipeItemCount > 0)
+                                    {
+                                        <span class="fin-inline-warn">(@Model.ProfitSummary.MissingRecipeItemCount ly chưa có công thức)</span>
+                                    }
+                                </td>
+                                <td class="text-end fin-num" id="fin-pct-cogs">@Model.ProfitSummary.IngredientCostPct.ToString("N1")%</td>
+                                <td class="text-end fin-num text-danger" id="ded-ingredient-cost">−@Model.ProfitSummary.IngredientCost.ToString("N0") ₫</td>
+                                <td class="text-center text-muted small">Từ kho</td>
+                            </tr>
+                            <tr class="is-subtotal">
+                                <td><strong>= Lợi nhuận gộp</strong></td>
+                                <td class="text-muted">Phần còn lại sau thuế VAT và tiền vốn nguyên liệu</td>
+                                <td class="text-end fin-num fw-bold" id="fin-pct-gross-profit">—</td>
+                                <td class="text-end fin-num fw-bold" id="ded-gross-profit">@Model.ProfitSummary.GrossProfit.ToString("N0") ₫</td>
+                                <td class="text-center text-muted small">Tự động</td>
+                            </tr>
+                            <tr class="is-section-divider">
+                                <td colspan="5">
+                                    <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>
+                                    <strong>Các khoản chi phí vận hành khác (có thể chỉnh sửa &amp; thêm mới)</strong>
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tbody id="fin-custom-expenses-body"></tbody>
+                        <tfoot>
+                            <tr class="is-grand-total" id="fin-grand-total-row">
+                                <td><strong>= Lợi nhuận ròng (Sau khấu trừ)</strong></td>
+                                <td id="fin-grand-total-note">Tỷ suất lợi nhuận ròng trên doanh thu thuần</td>
+                                <td class="text-end fin-num fw-bold" id="fin-pct-net-margin">@Model.ProfitSummary.NetMarginPct.ToString("N1")%</td>
+                                <td class="text-end fin-num fw-bold" id="ded-net-profit">@Model.ProfitSummary.NetProfit.ToString("N0") ₫</td>
+                                <td class="text-center small fw-semibold" id="fin-net-status-label">Lãi</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </article>
+        </section>
+
         <!-- HÀNG 3: BIỂU ĐỒ TỔNG QUAN (65%) & CƠ CẤU BÁN HÀNG (35%) -->
         <section class="rev-row-3">
             <article class="rev-card">
@@ -149,6 +365,7 @@
                     </div>
                     <div class="rev-series-pills">
                         <span class="rev-series-tag"><span class="rev-series-line" style="background:#4E342E"></span>Kỳ này</span>
+                        <span class="rev-series-tag"><span class="rev-series-line" style="background:#A16236"></span>Lợi nhuận sau vốn &amp; thuế</span>
                         <span class="rev-series-tag"><span class="rev-series-line" style="border-top:2px dashed #D99B52;background:transparent"></span>Kỳ trước</span>
                         <span class="rev-series-tag"><span class="rev-series-line" style="background:#4F772D"></span>Số đơn</span>
                     </div>
