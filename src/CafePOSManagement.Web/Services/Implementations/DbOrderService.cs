@@ -196,6 +196,21 @@ public sealed class DbOrderService(
                     { OrderId = order.Id });
 
                 db.SaveChanges();
+
+                if (inventoryService is not null)
+                {
+                    try
+                    {
+                        inventoryService.AdjustIngredientsForUpdatedOrderAsync(order.Id, order.CreatedByUserId)
+                            .GetAwaiter()
+                            .GetResult();
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        throw new ValidationException(ex.Message);
+                    }
+                }
+
                 transaction.Commit();
                 return db.Orders.Include(o => o.Items).AsNoTracking().First(o => o.Id == orderId);
             }
