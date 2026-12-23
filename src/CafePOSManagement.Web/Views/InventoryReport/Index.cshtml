@@ -254,6 +254,14 @@
         </div>
     </div>
 
+    @if (Model.LowStockCount > 0)
+    {
+        <div class="inv-alert danger d-flex justify-content-between align-items-center flex-wrap gap-2" role="alert">
+            <span><strong>Cảnh báo đỏ:</strong> Có <strong>@Model.LowStockCount</strong> nguyên liệu đang ở dưới hoặc bằng ngưỡng cảnh báo tồn kho.</span>
+            <a asp-controller="Ingredients" asp-action="Index" class="btn btn-sm btn-danger">Mở kho nhập hàng ngay</a>
+        </div>
+    }
+
     <div class="inv-kpi-grid">
         <div class="inv-kpi-card">
             <span class="inv-kpi-label">Tổng số nguyên liệu</span>

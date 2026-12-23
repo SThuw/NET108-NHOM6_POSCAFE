@@ -164,8 +164,8 @@ public sealed class DbOrderService(
                 }
                 if (db.Orders.Any(o => o.RequestId == input.RequestId))
                     throw new ValidationException("Mã yêu cầu đã được sử dụng cho một đơn hàng khác.");
-                if (order.Status == "Đã hủy")
-                    throw new ValidationException("Không thể chỉnh sửa đơn hàng đã hủy.");
+                if (order.Status is "Đã hủy" or "Hủy đơn" or "Hoàn thành")
+                    throw new ValidationException($"Không thể chỉnh sửa đơn hàng đang ở trạng thái \"{order.Status}\".");
 
                 var calculated = Calculate(input);
                 int? discountId = null;
@@ -196,6 +196,21 @@ public sealed class DbOrderService(
                     { OrderId = order.Id });
 
                 db.SaveChanges();
+
+                if (inventoryService is not null)
+                {
+                    try
+                    {
+                        inventoryService.AdjustIngredientsForUpdatedOrderAsync(order.Id, order.CreatedByUserId)
+                            .GetAwaiter()
+                            .GetResult();
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        throw new ValidationException(ex.Message);
+                    }
+                }
+
                 transaction.Commit();
                 return db.Orders.Include(o => o.Items).AsNoTracking().First(o => o.Id == orderId);
             }

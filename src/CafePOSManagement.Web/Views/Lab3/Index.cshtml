@@ -68,11 +68,11 @@
         <div class="kpi-card">
             <span class="kpi-label">Hóa đơn</span>
             <div class="kpi-value">@Model.Orders.Count <small>đơn</small></div>
-            <div class="kpi-meta">Doanh thu: <strong>@Model.Orders.Sum(o => o.Total).ToString("N0") ₫</strong></div>
+            <div class="kpi-meta">Hoàn thành: @Model.Orders.Count(o => o.Status == "Hoàn thành") · Doanh thu: <strong>@Model.Orders.Where(o => o.Status is not ("Hủy đơn" or "Đã hủy")).Sum(o => o.Total).ToString("N0") ₫</strong></div>
         </div>
         <div class="kpi-card">
             <span class="kpi-label">Trợ lý AI</span>
-            <div class="kpi-value">@Model.AiSessions.Count <small>phiên</small></div>
+            <div class="kpi-value">@(ViewBag.TotalAiSessions ?? Model.AiSessions.Count) <small>phiên</small></div>
             <div class="kpi-meta">Tư vấn chọn món &amp; combo</div>
         </div>
     </div>

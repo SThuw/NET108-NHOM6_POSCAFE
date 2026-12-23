@@ -1,0 +1,282 @@
+@model CafePOSManagement.Web.Models.ViewModels.ExcelToolsPageViewModel
+@{
+    ViewData["Title"] = "Nhập / Xuất Excel";
+    ViewData["PageClass"] = "management-page";
+    var report = Model.LastReport;
+}
+
+<div class="management-shell excel-tools-shell">
+    <div class="management-heading">
+        <div>
+            <p class="management-eyebrow">QUẢN TRỊ DỮ LIỆU HÀNG LOẠT</p>
+            <h1>Nhập / Xuất dữ liệu Excel (.xlsx)</h1>
+            <p class="text-muted mb-0">
+                Tải file mẫu chuẩn về điền thông tin, nhập hàng loạt sản phẩm / nguyên liệu / danh mục / công thức, hoặc xuất toàn bộ dữ liệu hiện tại ra Excel.
+            </p>
+        </div>
+        <div class="excel-head-actions">
+            <a asp-action="DownloadTemplate" asp-route-type="all" class="btn btn-espresso">
+                Tải file mẫu tổng hợp (5 sheet)
+            </a>
+            <a asp-action="Export" asp-route-type="all" class="btn btn-excel-export">
+                Xuất toàn bộ ra Excel
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["ExcelNotice"] is string notice && !string.IsNullOrWhiteSpace(notice))
+    {
+        <div class="alert alert-success" role="status">@notice</div>
+    }
+    @if (TempData["ExcelError"] is string error && !string.IsNullOrWhiteSpace(error))
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <section class="management-stats excel-stats" aria-label="Tổng quan số lượng dữ liệu hiện có">
+        <article class="management-stat-card">
+            <span class="management-stat-label">Danh mục</span>
+            <strong class="management-stat-value">@Model.CategoryCount</strong>
+            <small class="text-muted">Sheet: <code>DanhMuc</code></small>
+        </article>
+        <article class="management-stat-card">
+            <span class="management-stat-label">Nguyên liệu kho</span>
+            <strong class="management-stat-value">@Model.IngredientCount</strong>
+            <small class="text-muted">Sheet: <code>NguyenLieu</code></small>
+        </article>
+        <article class="management-stat-card">
+            <span class="management-stat-label">Sản phẩm / Món ăn</span>
+            <strong class="management-stat-value">@Model.ProductCount</strong>
+            <small class="text-muted">Sheet: <code>SanPham</code></small>
+        </article>
+        <article class="management-stat-card">
+            <span class="management-stat-label">Dòng công thức</span>
+            <strong class="management-stat-value">@Model.RecipeCount</strong>
+            <small class="text-muted">Sheet: <code>CongThuc</code></small>
+        </article>
+    </section>
+
+    @if (report is not null)
+    {
+        <section class="excel-report-box @(report.TotalErrors > 0 ? "has-errors" : "is-clean")" aria-labelledby="excel-report-heading">
+            <div class="excel-report-head">
+                <div>
+                    <h2 id="excel-report-heading">Kết quả nhập file: @report.FileName</h2>
+                    <p class="mb-0 text-muted small">
+                        Thêm mới: <strong>@report.TotalInserted</strong> ·
+                        Cập nhật: <strong>@report.TotalUpdated</strong> ·
+                        Bỏ qua: <strong>@report.TotalSkipped</strong> ·
+                        Lỗi: <strong class="@(report.TotalErrors > 0 ? "text-danger" : "")">@report.TotalErrors</strong>
+                    </p>
+                </div>
+            </div>
+            <div class="table-responsive mt-2">
+                <table class="table table-sm align-middle mb-0 excel-report-table">
+                    <thead>
+                        <tr>
+                            <th>Sheet / Nhóm</th>
+                            <th class="text-end">Số dòng đọc</th>
+                            <th class="text-end">Thêm mới</th>
+                            <th class="text-end">Cập nhật</th>
+                            <th class="text-end">Bỏ qua</th>
+                            <th class="text-end">Lỗi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var sec in report.Sections)
+                        {
+                            <tr>
+                                <td><strong>@sec.EntityLabel</strong> <span class="text-muted small">(@sec.SheetName)</span></td>
+                                <td class="text-end">@sec.TotalRows</td>
+                                <td class="text-end text-success fw-semibold">@sec.InsertedCount</td>
+                                <td class="text-end text-primary fw-semibold">@sec.UpdatedCount</td>
+                                <td class="text-end">@sec.SkippedCount</td>
+                                <td class="text-end @(sec.Errors.Count > 0 ? "text-danger fw-bold" : "")">@sec.Errors.Count</td>
+                            </tr>
+                            @if (sec.Errors.Count > 0)
+                            {
+                                <tr>
+                                    <td colspan="6" class="excel-error-detail-cell">
+                                        <ul class="mb-0 ps-3 small text-danger">
+                                            @foreach (var err in sec.Errors.Take(30))
+                                            {
+                                                <li>@err</li>
+                                            }
+                                            @if (sec.Errors.Count > 30)
+                                            {
+                                                <li>... và @(sec.Errors.Count - 30) lỗi khác.</li>
+                                            }
+                                        </ul>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+
+    <!-- BƯỚC 1: TẢI FILE MẪU CHUẨN -->
+    <section class="excel-panel" aria-labelledby="heading-templates">
+        <div class="excel-panel-head">
+            <div>
+                <h2 id="heading-templates">1. Tải file mẫu chuẩn (.xlsx)</h2>
+                <p class="mb-0 text-muted">File đã định dạng sẵn tiêu đề tiếng Việt, dòng ví dụ minh họa và sheet hướng dẫn/tra cứu mã hiện có để gửi người khác nhập dễ dàng.</p>
+            </div>
+        </div>
+        <div class="excel-card-grid">
+            <article class="excel-mini-card is-featured">
+                <h3>File mẫu tổng hợp (Khuyên dùng)</h3>
+                <p>Gồm đủ 5 sheet: <code>HuongDan</code>, <code>DanhMuc</code>, <code>NguyenLieu</code>, <code>SanPham</code>, <code>CongThuc</code>.</p>
+                <a asp-action="DownloadTemplate" asp-route-type="all" class="btn btn-espresso w-100">Tải mẫu tổng hợp</a>
+            </article>
+            <article class="excel-mini-card">
+                <h3>Mẫu Sản phẩm / Món ăn</h3>
+                <p>Kèm sẵn sheet <code>TraCuu_DanhMuc</code> từ dữ liệu thật của quán để chọn đúng danh mục.</p>
+                <a asp-action="DownloadTemplate" asp-route-type="products" class="btn btn-outline-secondary w-100">Tải mẫu món ăn</a>
+            </article>
+            <article class="excel-mini-card">
+                <h3>Mẫu Nguyên liệu kho</h3>
+                <p>Nhập mã, tên, đơn vị tính, tồn kho, ngưỡng báo đỏ và giá sỉ cho từng nguyên liệu.</p>
+                <a asp-action="DownloadTemplate" asp-route-type="ingredients" class="btn btn-outline-secondary w-100">Tải mẫu nguyên liệu</a>
+            </article>
+            <article class="excel-mini-card">
+                <h3>Mẫu Danh mục</h3>
+                <p>Thêm hoặc sắp xếp thứ tự hiển thị danh mục thực đơn hàng loạt.</p>
+                <a asp-action="DownloadTemplate" asp-route-type="categories" class="btn btn-outline-secondary w-100">Tải mẫu danh mục</a>
+            </article>
+            <article class="excel-mini-card">
+                <h3>Mẫu Công thức pha chế</h3>
+                <p>Kèm sheet <code>TraCuu_Mon_Va_NguyenLieu</code> lấy thẳng từ DB để điền định lượng nhanh.</p>
+                <a asp-action="DownloadTemplate" asp-route-type="recipes" class="btn btn-outline-secondary w-100">Tải mẫu công thức</a>
+            </article>
+        </div>
+    </section>
+
+    <!-- BƯỚC 2: NHẬP HÀNG LOẠT TỪ EXCEL -->
+    <section class="excel-panel" aria-labelledby="heading-import">
+        <div class="excel-panel-head">
+            <div>
+                <h2 id="heading-import">2. Nhập hàng loạt từ file Excel / CSV</h2>
+                <p class="mb-0 text-muted">Hỗ trợ file <code>.xlsx</code> (chuẩn Microsoft Excel / Google Sheets / LibreOffice) hoặc <code>.csv</code> UTF-8, tối đa 5 MB. Hệ thống tự nhận diện thêm mới hoặc cập nhật (không tạo trùng).</p>
+            </div>
+        </div>
+        <form asp-action="Import" method="post" enctype="multipart/form-data" class="excel-import-form" id="excel-import-form">
+            <div class="excel-import-field">
+                <label for="excel-import-type" class="form-label fw-semibold">Loại dữ liệu muốn nhập</label>
+                <select id="excel-import-type" name="importType" class="form-select">
+                    <option value="all" selected="@(Model.ActiveTab == "all")">Tổng hợp nhiều sheet (Danh mục → Nguyên liệu → Sản phẩm → Công thức)</option>
+                    <option value="products" selected="@(Model.ActiveTab == "products")">Sản phẩm / Món ăn (SanPham)</option>
+                    <option value="ingredients" selected="@(Model.ActiveTab == "ingredients")">Nguyên liệu kho (NguyenLieu)</option>
+                    <option value="categories" selected="@(Model.ActiveTab == "categories")">Danh mục sản phẩm (DanhMuc)</option>
+                    <option value="recipes" selected="@(Model.ActiveTab == "recipes")">Công thức pha chế (CongThuc)</option>
+                </select>
+            </div>
+            <div class="excel-import-field">
+                <label for="excel-import-file" class="form-label fw-semibold">Chọn file (.xlsx hoặc .csv)</label>
+                <input id="excel-import-file" name="file" type="file" accept=".xlsx,.csv" class="form-control" required />
+            </div>
+            <div class="excel-import-submit">
+                <button type="submit" class="btn btn-primary" id="excel-import-btn">Bắt đầu nhập dữ liệu</button>
+            </div>
+        </form>
+        <p class="small text-muted mt-2 mb-0">
+            Mẹo: Nếu muốn chỉnh sửa hàng loạt món hoặc giá đang có, hãy bấm <strong>Xuất Excel</strong> ở mục 3 bên dưới, sửa trực tiếp trong Excel rồi tải lại lên đây.
+        </p>
+    </section>
+
+    <!-- BƯỚC 3: XUẤT DỮ LIỆU RA EXCEL -->
+    <section class="excel-panel" aria-labelledby="heading-export">
+        <div class="excel-panel-head">
+            <div>
+                <h2 id="heading-export">3. Xuất dữ liệu hiện tại ra Excel (.xlsx)</h2>
+                <p class="mb-0 text-muted">File xuất giữ nguyên định dạng cột như file mẫu, tương thích UTF-8 tiếng Việt để lưu trữ hoặc sửa hàng loạt rồi nhập ngược lại.</p>
+            </div>
+        </div>
+        <div class="excel-card-grid">
+            <article class="excel-mini-card is-export">
+                <h3>Xuất toàn bộ hệ thống</h3>
+                <p>1 file gồm đủ 4 sheet dữ liệu thật: Danh mục, Nguyên liệu, Sản phẩm và Công thức.</p>
+                <a asp-action="Export" asp-route-type="all" class="btn btn-excel-export w-100">Xuất toàn bộ (.xlsx)</a>
+            </article>
+            <article class="excel-mini-card">
+                <h3>Xuất Sản phẩm / Món ăn</h3>
+                <p>Hiện có <strong>@Model.ProductCount</strong> món ăn và đồ uống.</p>
+                <a asp-action="Export" asp-route-type="products" class="btn btn-outline-success w-100">Xuất món ăn</a>
+            </article>
+            <article class="excel-mini-card">
+                <h3>Xuất Nguyên liệu kho</h3>
+                <p>Hiện có <strong>@Model.IngredientCount</strong> nguyên liệu kèm tồn kho & giá sỉ.</p>
+                <a asp-action="Export" asp-route-type="ingredients" class="btn btn-outline-success w-100">Xuất nguyên liệu</a>
+            </article>
+            <article class="excel-mini-card">
+                <h3>Xuất Danh mục</h3>
+                <p>Hiện có <strong>@Model.CategoryCount</strong> danh mục thực đơn.</p>
+                <a asp-action="Export" asp-route-type="categories" class="btn btn-outline-success w-100">Xuất danh mục</a>
+            </article>
+            <article class="excel-mini-card">
+                <h3>Xuất Công thức pha chế</h3>
+                <p>Hiện có <strong>@Model.RecipeCount</strong> dòng định lượng công thức.</p>
+                <a asp-action="Export" asp-route-type="recipes" class="btn btn-outline-success w-100">Xuất công thức</a>
+            </article>
+        </div>
+    </section>
+
+    <!-- BƯỚC 4: BẢNG QUY CHUẨN CỘT THAM KHẢO NHANH -->
+    <section class="excel-panel" aria-labelledby="heading-spec">
+        <div class="excel-panel-head">
+            <div>
+                <h2 id="heading-spec">Quy chuẩn tên cột để tự tạo file Excel</h2>
+                <p class="mb-0 text-muted">Dùng khi muốn gửi hướng dẫn cho nhân sự khác hoặc chuyển dữ liệu từ bảng Excel có sẵn.</p>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0 excel-spec-table">
+                <thead>
+                    <tr>
+                        <th>Tên Sheet</th>
+                        <th>Các cột theo đúng mẫu</th>
+                        <th>Lưu ý quan trọng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>DanhMuc</code></td>
+                        <td><code>MaDanhMuc</code>, <code>TenDanhMuc*</code>, <code>MaVietTat</code>, <code>ThuTuHienThi</code>, <code>TrangThai</code></td>
+                        <td>Để trống <code>MaDanhMuc</code> hệ thống tự tạo từ tên.</td>
+                    </tr>
+                    <tr>
+                        <td><code>NguyenLieu</code></td>
+                        <td><code>MaNguyenLieu</code>, <code>TenNguyenLieu*</code>, <code>DonViTinh*</code>, <code>TonKho</code>, <code>NguongCanhBao</code>, <code>GiaNhapVND</code>, <code>TrangThai</code></td>
+                        <td>Tồn kho, ngưỡng báo đỏ, giá sỉ là số nguyên VNĐ ≥ 0. Đổi tồn kho sẽ tự ghi lịch sử kho.</td>
+                    </tr>
+                    <tr>
+                        <td><code>SanPham</code></td>
+                        <td><code>MaMon</code>, <code>TenMon*</code>, <code>MaHoacTenDanhMuc*</code>, <code>GiaBanVND*</code>, <code>GiaGocVND</code>, <code>MoTa</code>, <code>DuongDanAnh</code>, <code>TrangThai</code></td>
+                        <td>Điền mã hoặc tên danh mục. Giá bán là số nguyên (1..10.000.000). Để trống ảnh sẽ dùng ảnh mặc định.</td>
+                    </tr>
+                    <tr>
+                        <td><code>CongThuc</code></td>
+                        <td><code>MaHoacTenMon*</code>, <code>MaHoacTenNguyenLieu*</code>, <code>DinhLuong1Phan*</code></td>
+                        <td>Định lượng là số nguyên với đơn vị <code>g, ml, cái, quả, gói...</code>; chỉ <code>kg/l/lít</code> cho số lẻ.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const form = document.getElementById("excel-import-form");
+            const btn = document.getElementById("excel-import-btn");
+            if (!form || !btn) return;
+            form.addEventListener("submit", () => {
+                btn.disabled = true;
+                btn.textContent = "Đang nhập dữ liệu...";
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,586 @@
+@using System.Globalization
+@using System.Text.Json
+@model CafePOSManagement.Web.Models.ViewModels.ActiveOrdersIndexViewModel
+@{
+    ViewData["Title"] = "Đơn đang làm";
+    ViewData["PageClass"] = "management-page";
+
+    var vi = CultureInfo.GetCultureInfo("vi-VN");
+    var scopeLabel = Model.Scope == "recent" ? "25 đơn gần đây" : "Hôm nay";
+
+    // Đóng gói công thức theo TỪNG ĐƠN để khi mở modal sẽ liệt kê đủ các món (1, 2, ...) ở trạng thái thu gọn
+    var ordersRecipeMap = Model.PendingOrders
+        .Concat(Model.CompletedOrders)
+        .GroupBy(o => o.Id)
+        .ToDictionary(
+            g => g.Key.ToString(),
+            g =>
+            {
+                var order = g.First();
+                var displayCode = order.OrderNumber.StartsWith('#') ? order.OrderNumber : "#" + order.OrderNumber;
+                return new
+                {
+                    orderId = order.Id,
+                    orderNumber = displayCode,
+                    note = order.Note,
+                    items = order.Items.Select(item => new
+                    {
+                        productId = item.ProductId,
+                        productName = item.ProductName,
+                        categoryName = item.CategoryName,
+                        quantity = item.Quantity,
+                        lines = item.RecipeLines.Select(r => new
+                        {
+                            code = r.IngredientCode,
+                            name = r.IngredientName,
+                            unit = r.Unit,
+                            qtyPerUnit = r.QtyPerUnit,
+                            totalQtyForOrder = r.TotalQtyForOrder,
+                            currentStock = r.CurrentStock,
+                            isLowStock = r.IsLowStock
+                        }).ToList()
+                    }).ToList()
+                };
+            });
+
+    var recipeJson = JsonSerializer.Serialize(ordersRecipeMap).Replace("</", "<\\/");
+    var errorMessage = TempData["ActiveOrderError"] as string;
+}
+
+<div class="management-shell active-orders-shell">
+    <div class="management-heading active-orders-heading">
+        <div>
+            <h1>Đơn đang làm</h1>
+            <p class="text-muted mb-0">
+                Quầy pha chế theo dõi và cập nhật tiến độ trực tiếp · Đồng bộ trạng thái 100% với mục Hóa đơn.
+            </p>
+        </div>
+        <div class="active-orders-head-actions">
+            <a asp-action="Index" asp-route-scope="@Model.Scope" asp-route-search="@Model.Search" class="btn btn-outline-secondary">
+                <svg class="icon"><use href="#i-refresh" /></svg>
+                <span>Làm mới</span>
+            </a>
+            @if (Model.IsManager)
+            {
+                <a asp-controller="Lab3" asp-action="Index" asp-route-tab="orders" class="btn btn-outline-secondary">
+                    <svg class="icon"><use href="#i-receipt" /></svg>
+                    <span>Xem Hóa đơn</span>
+                </a>
+            }
+        </div>
+    </div>
+
+    @if (TempData["ActiveOrderNotice"] is string notice && !string.IsNullOrWhiteSpace(notice))
+    {
+        <div class="alert alert-success active-orders-alert" role="status" data-active-order-updated="true">
+            <svg class="icon"><use href="#i-check" /></svg>
+            <span>@notice</span>
+        </div>
+    }
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger active-orders-alert" role="alert">
+            <span>@errorMessage</span>
+        </div>
+    }
+
+    <section class="management-stats active-orders-stats" aria-label="Tổng quan tiến độ đơn hàng">
+        <article class="management-stat-card">
+            <span class="management-stat-label">Đơn chưa xong</span>
+            <strong class="management-stat-value">@Model.PendingOrders.Count</strong>
+            <small class="text-muted">Đang chuẩn bị: @Model.PreparingCount · Chờ nhận: @Model.WaitingPickupCount</small>
+        </article>
+        <article class="management-stat-card @(Model.OverdueCount > 0 ? "is-stat-danger" : "")">
+            <span class="management-stat-label">Trễ quá 20 phút</span>
+            <strong class="management-stat-value @(Model.OverdueCount > 0 ? "text-danger" : "")">@Model.OverdueCount</strong>
+            <small class="text-muted">@(Model.OverdueCount > 0 ? "Cần ưu tiên xử lý ngay" : "Không có đơn bị trễ")</small>
+        </article>
+        <article class="management-stat-card @(Model.NoteOrderCount > 0 ? "is-stat-note" : "")">
+            <span class="management-stat-label">Đơn có ghi chú</span>
+            <strong class="management-stat-value">@Model.NoteOrderCount</strong>
+            <small class="text-muted">@(Model.NoteOrderCount > 0 ? "Chú ý khung ghi chú màu vàng" : "Không có ghi chú đặc biệt")</small>
+        </article>
+        <article class="management-stat-card is-stat-success">
+            <span class="management-stat-label">Đã làm xong</span>
+            <strong class="management-stat-value">@Model.CompletedCount</strong>
+            <small class="text-muted">Phạm vi: @scopeLabel</small>
+        </article>
+    </section>
+
+    <form method="get" asp-action="Index" class="management-filters active-orders-filters" role="search">
+        <div class="active-orders-search-wrap">
+            <label for="active-orders-search" class="visually-hidden">Tìm theo mã đơn, tên món hoặc ghi chú</label>
+            <input id="active-orders-search"
+                   type="search"
+                   name="search"
+                   value="@Model.Search"
+                   class="form-control"
+                   placeholder="Tìm mã đơn, tên món hoặc nội dung ghi chú..." />
+        </div>
+        <div class="active-orders-scope-group" role="group" aria-label="Phạm vi đơn đã làm xong">
+            <a asp-action="Index"
+               asp-route-scope="today"
+               asp-route-search="@Model.Search"
+               class="btn @(Model.Scope == "today" ? "btn-espresso" : "btn-outline-secondary")"
+               aria-current="@(Model.Scope == "today" ? "true" : null)">Hôm nay</a>
+            <a asp-action="Index"
+               asp-route-scope="recent"
+               asp-route-search="@Model.Search"
+               class="btn @(Model.Scope == "recent" ? "btn-espresso" : "btn-outline-secondary")"
+               aria-current="@(Model.Scope == "recent" ? "true" : null)">25 đơn gần đây</a>
+        </div>
+        <input type="hidden" name="scope" value="@Model.Scope" />
+        <button type="submit" class="btn btn-espresso">Tìm kiếm</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <a asp-action="Index" asp-route-scope="@Model.Scope" class="btn btn-outline-secondary">Xóa lọc</a>
+        }
+    </form>
+
+    <div class="active-orders-board">
+        <!-- PHẦN 1: ĐƠN CHƯA XONG -->
+        <section class="active-orders-col active-orders-col-pending" aria-labelledby="heading-pending-orders">
+            <header class="active-orders-col-head is-pending">
+                <div>
+                    <h2 id="heading-pending-orders">Đơn chưa xong</h2>
+                    <p>Sắp xếp theo thứ tự đặt trước làm trước (FIFO) · Bấm vào món để mở danh sách công thức từng ly</p>
+                </div>
+                <span class="active-orders-count-pill is-pending">@Model.PendingOrders.Count đơn</span>
+            </header>
+
+            @if (Model.PendingOrders.Count == 0)
+            {
+                <div class="active-orders-empty">
+                    <svg class="icon"><use href="#i-check" /></svg>
+                    <strong>Hiện không có đơn chờ pha chế</strong>
+                    <p>@(string.IsNullOrWhiteSpace(Model.Search) ? "Mọi đơn hàng đều đã được hoàn thành." : "Không tìm thấy đơn chưa xong khớp với từ khóa.")</p>
+                </div>
+            }
+            else
+            {
+                <div class="active-orders-list">
+                    @foreach (var order in Model.PendingOrders)
+                    {
+                        var statusClass = order.Status == "Chờ nhận món" ? "is-waiting" : "is-preparing";
+                        var displayNo = order.OrderNumber.StartsWith('#') ? order.OrderNumber : "#" + order.OrderNumber;
+                        <article class="order-ticket @(order.IsOverdue ? "is-overdue" : "") @(order.HasNote ? "has-note" : "")"
+                                 data-order-id="@order.Id"
+                                 data-order-number="@order.OrderNumber">
+                            <div class="order-ticket-head">
+                                <div class="order-ticket-id-group">
+                                    <span class="order-ticket-code">@displayNo</span>
+                                    <span class="order-status-pill @statusClass">@order.Status</span>
+                                    <span class="order-channel-pill @(order.Channel == "Kiosk" ? "is-kiosk" : "is-pos")">@order.Channel</span>
+                                </div>
+                                <span class="order-elapsed-pill @(order.IsOverdue ? "is-overdue" : "")">
+                                    @order.ElapsedText
+                                </span>
+                            </div>
+
+                            <div class="order-ticket-meta">
+                                <span>@order.OrderTypeText</span>
+                                <span aria-hidden="true">·</span>
+                                <span>@order.CreatedAtVn.ToString("HH:mm dd/MM")</span>
+                                <span aria-hidden="true">·</span>
+                                <span>@order.PaymentMethodText</span>
+                                <span aria-hidden="true">·</span>
+                                <span>@order.CashierName</span>
+                            </div>
+
+                            @if (order.HasNote)
+                            {
+                                <div class="order-note-callout" role="note" aria-label="Ghi chú pha chế của đơn @displayNo">
+                                    <span class="order-note-badge">GHI CHÚ PHA CHẾ</span>
+                                    <p class="order-note-text">@order.Note</p>
+                                </div>
+                            }
+
+                            <ul class="order-drink-list" aria-label="Danh sách món đơn @displayNo">
+                                @foreach (var item in order.Items)
+                                {
+                                    var recipeCount = item.RecipeLines.Count;
+                                    var hasLowStock = item.RecipeLines.Any(r => r.IsLowStock);
+                                    <li>
+                                        <button type="button"
+                                                class="order-drink-btn"
+                                                data-recipe-trigger
+                                                data-order-id="@order.Id"
+                                                aria-label="Xem công thức các món trong đơn @displayNo">
+                                            <span class="order-drink-qty">x@(item.Quantity)</span>
+                                            <span class="order-drink-info">
+                                                <strong>@item.ProductName</strong>
+                                                <small>@item.CategoryName</small>
+                                            </span>
+                                            <span class="order-drink-recipe-tag @(recipeCount == 0 ? "is-missing" : (hasLowStock ? "is-low" : ""))">
+                                                @if (recipeCount == 0)
+                                                {
+                                                    <span>Chưa có CT</span>
+                                                }
+                                                else if (hasLowStock)
+                                                {
+                                                    <span>Công thức (@recipeCount NL · Sắp hết)</span>
+                                                }
+                                                else
+                                                {
+                                                    <span>Xem công thức (@recipeCount NL)</span>
+                                                }
+                                            </span>
+                                        </button>
+                                    </li>
+                                }
+                            </ul>
+
+                            <div class="order-ticket-foot">
+                                <div class="order-ticket-summary">
+                                    <strong>@order.Total.ToString("N0", vi) ₫</strong>
+                                    <a asp-controller="OrderDetail" asp-action="Index" asp-route-id="@order.Id" class="order-detail-link">Chi tiết</a>
+                                </div>
+                                <div class="order-ticket-actions">
+                                    @if (order.Status == "Đang chuẩn bị")
+                                    {
+                                        <form asp-action="UpdateStatus" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@order.Id" />
+                                            <input type="hidden" name="newStatus" value="Chờ nhận món" />
+                                            <input type="hidden" name="scope" value="@Model.Scope" />
+                                            <input type="hidden" name="search" value="@Model.Search" />
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Chờ nhận món</button>
+                                        </form>
+                                    }
+                                    <form asp-action="UpdateStatus" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@order.Id" />
+                                        <input type="hidden" name="newStatus" value="Hoàn thành" />
+                                        <input type="hidden" name="scope" value="@Model.Scope" />
+                                        <input type="hidden" name="search" value="@Model.Search" />
+                                        <button type="submit" class="btn btn-sm btn-order-done">
+                                            <svg class="icon"><use href="#i-check" /></svg>
+                                            <span>@(order.Status == "Chờ nhận món" ? "Hoàn thành giao" : "Đã làm xong")</span>
+                                        </button>
+                                    </form>
+                                    <form asp-action="UpdateStatus" method="post" class="d-inline" data-confirm-cancel="@order.OrderNumber">
+                                        <input type="hidden" name="id" value="@order.Id" />
+                                        <input type="hidden" name="newStatus" value="Hủy đơn" />
+                                        <input type="hidden" name="scope" value="@Model.Scope" />
+                                        <input type="hidden" name="search" value="@Model.Search" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Hủy đơn</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+
+        <!-- PHẦN 2: ĐƠN ĐÃ LÀM XONG -->
+        <section class="active-orders-col active-orders-col-completed" aria-labelledby="heading-completed-orders">
+            <header class="active-orders-col-head is-completed">
+                <div>
+                    <h2 id="heading-completed-orders">Đơn đã làm xong</h2>
+                    <p>Phạm vi hiển thị: @scopeLabel · Mới nhất xếp trên cùng</p>
+                </div>
+                <span class="active-orders-count-pill is-completed">@Model.CompletedOrders.Count đơn</span>
+            </header>
+
+            @if (Model.CompletedOrders.Count == 0)
+            {
+                <div class="active-orders-empty">
+                    <svg class="icon"><use href="#i-receipt" /></svg>
+                    <strong>Chưa có đơn hoàn thành</strong>
+                    <p>@(Model.Scope == "today" ? "Hôm nay chưa có đơn nào được đánh dấu hoàn thành. Bạn có thể chuyển sang \"25 đơn gần đây\"." : "Không tìm thấy đơn hoàn thành khớp với bộ lọc.")</p>
+                </div>
+            }
+            else
+            {
+                <div class="active-orders-list">
+                    @foreach (var order in Model.CompletedOrders)
+                    {
+                        var displayNo = order.OrderNumber.StartsWith('#') ? order.OrderNumber : "#" + order.OrderNumber;
+                        <article class="order-ticket is-completed @(order.HasNote ? "has-note" : "")"
+                                 data-order-id="@order.Id"
+                                 data-order-number="@order.OrderNumber">
+                            <div class="order-ticket-head">
+                                <div class="order-ticket-id-group">
+                                    <span class="order-ticket-code">@displayNo</span>
+                                    <span class="order-status-pill is-done">Hoàn thành</span>
+                                    <span class="order-channel-pill @(order.Channel == "Kiosk" ? "is-kiosk" : "is-pos")">@order.Channel</span>
+                                </div>
+                                <span class="order-completed-time">@order.CreatedAtVn.ToString("HH:mm dd/MM")</span>
+                            </div>
+
+                            <div class="order-ticket-meta">
+                                <span>@order.OrderTypeText</span>
+                                <span aria-hidden="true">·</span>
+                                <span>@order.PaymentMethodText</span>
+                                <span aria-hidden="true">·</span>
+                                <span>@order.CashierName</span>
+                            </div>
+
+                            @if (order.HasNote)
+                            {
+                                <div class="order-note-callout is-compact" role="note" aria-label="Ghi chú đơn @displayNo">
+                                    <span class="order-note-badge">GHI CHÚ</span>
+                                    <p class="order-note-text">@order.Note</p>
+                                </div>
+                            }
+
+                            <ul class="order-drink-list is-compact" aria-label="Danh sách món đơn @displayNo">
+                                @foreach (var item in order.Items)
+                                {
+                                    <li>
+                                        <button type="button"
+                                                class="order-drink-btn is-compact"
+                                                data-recipe-trigger
+                                                data-order-id="@order.Id"
+                                                aria-label="Xem công thức các món trong đơn @displayNo">
+                                            <span class="order-drink-qty is-done">x@(item.Quantity)</span>
+                                            <span class="order-drink-info">
+                                                <strong>@item.ProductName</strong>
+                                            </span>
+                                            <span class="order-drink-recipe-tag">Công thức</span>
+                                        </button>
+                                    </li>
+                                }
+                            </ul>
+
+                            <div class="order-ticket-foot is-compact">
+                                <strong>@order.Total.ToString("N0", vi) ₫</strong>
+                                <a asp-controller="OrderDetail" asp-action="Index" asp-route-id="@order.Id" class="order-detail-link">Xem hóa đơn</a>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+</div>
+
+<!-- MODAL XEM CÔNG THỨC PHA CHẾ (DANH SÁCH MÓN THU GỌN TỪNG MÓN) -->
+<div class="modal fade" id="active-order-recipe-modal" tabindex="-1" aria-labelledby="recipe-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content recipe-modal-content">
+            <div class="modal-header">
+                <div>
+                    <h2 class="modal-title h5 mb-1" id="recipe-modal-title">Công thức pha chế</h2>
+                    <p class="text-muted small mb-0" id="recipe-modal-subtitle"></p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div id="recipe-modal-note" class="order-note-callout is-compact mb-3" hidden>
+                    <span class="order-note-badge">LƯU Ý GHI CHÚ ĐƠN</span>
+                    <p class="order-note-text" id="recipe-modal-note-text"></p>
+                </div>
+                <p class="recipe-modal-hint mb-2">Chọn từng món bên dưới để mở công thức riêng, tránh nhầm lẫn nguyên liệu giữa các ly.</p>
+                <div id="recipe-modal-body-content"></div>
+            </div>
+            <div class="modal-footer justify-content-end">
+                <button type="button" class="btn btn-espresso" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script id="active-order-recipe-data" type="application/json">@Html.Raw(recipeJson)</script>
+
+@section Scripts {
+    <script>
+        (() => {
+            const isManager = @(Model.IsManager ? "true" : "false");
+
+            const updatedBanner = document.querySelector("[data-active-order-updated='true']");
+            if (updatedBanner) {
+                window.dispatchEvent(new CustomEvent("cafepos:notifications-refresh"));
+            }
+
+            // Xác nhận khi hủy đơn để tránh bấm nhầm
+            document.querySelectorAll("form[data-confirm-cancel]").forEach(form => {
+                form.addEventListener("submit", event => {
+                    const rawNo = form.getAttribute("data-confirm-cancel") || "";
+                    const orderNo = rawNo.startsWith("#") ? rawNo : `#${rawNo}`;
+                    const ok = window.confirm(`Xác nhận hủy đơn ${orderNo}? Nguyên liệu sẽ được hoàn trả lại kho và đồng bộ sang mục Hóa đơn.`);
+                    if (!ok) event.preventDefault();
+                });
+            });
+
+            const dataNode = document.getElementById("active-order-recipe-data");
+            const modalEl = document.getElementById("active-order-recipe-modal");
+            if (!dataNode || !modalEl) return;
+
+            let ordersRecipeMap = {};
+            try {
+                ordersRecipeMap = JSON.parse(dataNode.textContent || "{}");
+            } catch {
+                ordersRecipeMap = {};
+            }
+
+            const titleEl = document.getElementById("recipe-modal-title");
+            const subtitleEl = document.getElementById("recipe-modal-subtitle");
+            const noteWrap = document.getElementById("recipe-modal-note");
+            const noteText = document.getElementById("recipe-modal-note-text");
+            const contentEl = document.getElementById("recipe-modal-body-content");
+
+            const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+            }[ch]));
+
+            const fmtQty = value => {
+                const n = Number(value) || 0;
+                if (Number.isInteger(n)) return new Intl.NumberFormat("vi-VN").format(n);
+                return new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n);
+            };
+
+            function renderRecipeTable(item) {
+                const lines = item.lines || [];
+                const manageLinkHtml = isManager && item.productId
+                    ? `<div class="recipe-modal-item-foot">
+                           <a href="/Recipes/Manage?productId=${encodeURIComponent(item.productId)}" class="order-recipe-manage-link">Chỉnh công thức món này →</a>
+                       </div>`
+                    : "";
+
+                if (lines.length === 0) {
+                    return `
+                        <div class="active-orders-empty py-3">
+                            <strong>Chưa có công thức pha chế cho món này</strong>
+                            <p class="mb-0">Vui lòng báo quản lý cấu hình định lượng nguyên liệu tại mục Công thức pha chế.</p>
+                        </div>
+                        ${manageLinkHtml}`;
+                }
+
+                const rowsHtml = lines.map(line => {
+                    const perUnit = Number(line.qtyPerUnit) || 0;
+                    const total = Number(line.totalQtyForOrder ?? (perUnit * (Number(item.quantity) || 1))) || 0;
+                    const lowBadge = line.isLowStock
+                        ? `<span class="recipe-stock-pill is-low">Sắp hết · ${fmtQty(line.currentStock)} ${escapeHtml(line.unit)}</span>`
+                        : `<span class="recipe-stock-pill">${fmtQty(line.currentStock)} ${escapeHtml(line.unit)}</span>`;
+                    return `
+                        <tr class="${line.isLowStock ? "table-danger-subtle" : ""}">
+                            <td>
+                                <strong>${escapeHtml(line.name)}</strong>
+                                <div class="small text-muted">${escapeHtml(line.code)}</div>
+                            </td>
+                            <td class="text-end">${fmtQty(perUnit)} ${escapeHtml(line.unit)}</td>
+                            <td class="text-end"><strong class="recipe-total-qty">${fmtQty(total)} ${escapeHtml(line.unit)}</strong></td>
+                            <td class="text-end">${lowBadge}</td>
+                        </tr>`;
+                }).join("");
+
+                return `
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0 recipe-modal-table">
+                            <thead>
+                                <tr>
+                                    <th>Nguyên liệu</th>
+                                    <th class="text-end">1 phần</th>
+                                    <th class="text-end">Tổng cho ${Number(item.quantity) || 1} phần</th>
+                                    <th class="text-end">Tồn kho</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+                    </div>
+                    ${manageLinkHtml}`;
+            }
+
+            // Accordion: chỉ mở 1 món tại một thời điểm để không lẫn lộn giữa 2 công thức
+            contentEl.addEventListener("click", event => {
+                const btn = event.target.closest("[data-modal-recipe-toggle]");
+                if (!btn) return;
+
+                const targetId = btn.getAttribute("aria-controls");
+                const targetPanel = targetId ? document.getElementById(targetId) : null;
+                const targetCard = btn.closest(".recipe-modal-item");
+                if (!targetPanel || !targetCard) return;
+
+                const willOpen = targetPanel.hidden;
+
+                // Thu gọn tất cả các món khác trước
+                contentEl.querySelectorAll(".recipe-modal-item").forEach(card => {
+                    card.classList.remove("is-open");
+                });
+                contentEl.querySelectorAll(".recipe-modal-item-panel").forEach(panel => {
+                    panel.hidden = true;
+                });
+                contentEl.querySelectorAll("[data-modal-recipe-toggle]").forEach(otherBtn => {
+                    otherBtn.setAttribute("aria-expanded", "false");
+                    const labelEl = otherBtn.querySelector("[data-toggle-label]");
+                    if (labelEl) labelEl.textContent = "Xem công thức";
+                });
+
+                if (willOpen) {
+                    targetPanel.hidden = false;
+                    targetCard.classList.add("is-open");
+                    btn.setAttribute("aria-expanded", "true");
+                    const labelEl = btn.querySelector("[data-toggle-label]");
+                    if (labelEl) labelEl.textContent = "Thu gọn";
+                }
+            });
+
+            document.querySelectorAll("[data-recipe-trigger]").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const orderId = btn.getAttribute("data-order-id") || "";
+                    const orderData = ordersRecipeMap[orderId];
+                    if (!orderData) return;
+
+                    const items = orderData.items || [];
+                    const totalQty = items.reduce((sum, it) => sum + (Number(it.quantity) || 0), 0);
+
+                    titleEl.textContent = `Công thức pha chế · Đơn ${orderData.orderNumber}`;
+                    subtitleEl.textContent = `${items.length} món · Tổng ${totalQty} phần · Đang thu gọn sẵn`;
+
+                    const cleanNote = (orderData.note || "").trim();
+                    if (cleanNote) {
+                        noteWrap.hidden = false;
+                        noteText.textContent = cleanNote;
+                    } else {
+                        noteWrap.hidden = true;
+                        noteText.textContent = "";
+                    }
+
+                    if (items.length === 0) {
+                        contentEl.innerHTML = `
+                            <div class="active-orders-empty py-4">
+                                <strong>Đơn hàng chưa có danh sách món</strong>
+                            </div>`;
+                    } else {
+                        const listHtml = items.map((item, idx) => {
+                            const panelId = `modal-recipe-panel-${orderId}-${idx}`;
+                            const lines = item.lines || [];
+                            const hasLowStock = lines.some(l => l.isLowStock);
+                            const metaText = lines.length === 0
+                                ? `${escapeHtml(item.categoryName || "Thực đơn")} · Chưa có công thức`
+                                : `${escapeHtml(item.categoryName || "Thực đơn")} · ${lines.length} nguyên liệu${hasLowStock ? " · Có NL sắp hết" : ""}`;
+
+                            return `
+                                <article class="recipe-modal-item">
+                                    <div class="recipe-modal-item-head">
+                                        <span class="recipe-modal-item-index" aria-hidden="true">${idx + 1}</span>
+                                        <span class="order-drink-qty">x${Number(item.quantity) || 1}</span>
+                                        <div class="recipe-modal-item-info">
+                                            <strong>${escapeHtml(item.productName)}</strong>
+                                            <small class="${hasLowStock ? "text-danger fw-semibold" : "text-muted"}">${metaText}</small>
+                                        </div>
+                                        <button type="button"
+                                                class="btn-modal-recipe-toggle ${lines.length === 0 ? "is-missing" : (hasLowStock ? "is-low" : "")}"
+                                                data-modal-recipe-toggle
+                                                aria-expanded="false"
+                                                aria-controls="${panelId}">
+                                            <span data-toggle-label>Xem công thức</span>
+                                            <svg class="icon order-recipe-chevron" aria-hidden="true"><use href="#i-arrow" /></svg>
+                                        </button>
+                                    </div>
+                                    <div id="${panelId}" class="recipe-modal-item-panel" hidden>
+                                        ${renderRecipeTable(item)}
+                                    </div>
+                                </article>`;
+                        }).join("");
+
+                        contentEl.innerHTML = `<div class="recipe-modal-item-list">${listHtml}</div>`;
+                    }
+
+                    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                    modal.show();
+                });
+            });
+        })();
+    </script>
+}

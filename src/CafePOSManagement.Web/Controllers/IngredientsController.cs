@@ -22,12 +22,18 @@ public sealed class IngredientsController(CafePosDbContext db) : Controller
             .ThenBy(ingredient => ingredient.Name)
             .ToListAsync();
 
-        var usedByIngredient = await db.InventoryLogs
+        var usedRows = await db.InventoryLogs
             .AsNoTracking()
-            .Where(log => log.ChangeAmount < 0)
+            .Where(log =>
+                log.ChangeAmount < 0 ||
+                log.Reason.StartsWith("Hoàn kho hủy đơn ") ||
+                log.Reason.StartsWith("Điều chỉnh sửa đơn "))
             .GroupBy(log => log.IngredientId)
             .Select(g => new { IngredientId = g.Key, Used = g.Sum(x => -x.ChangeAmount) })
-            .ToDictionaryAsync(x => x.IngredientId, x => x.Used);
+            .ToListAsync();
+
+        var usedByIngredient = usedRows
+            .ToDictionary(x => x.IngredientId, x => Math.Max(0m, x.Used));
 
         var recipeCountByIngredient = await db.ProductRecipes
             .AsNoTracking()
@@ -71,6 +77,7 @@ public sealed class IngredientsController(CafePosDbContext db) : Controller
     public async Task<IActionResult> Create(Ingredient input)
     {
         Normalize(input);
+        ValidateWholeNumbers(input);
         if (!ModelState.IsValid) return View(input);
 
         if (await db.Ingredients.AnyAsync(ingredient => ingredient.Code == input.Code))
@@ -120,6 +127,7 @@ public sealed class IngredientsController(CafePosDbContext db) : Controller
         if (ingredient is null) return NotFound();
 
         Normalize(input);
+        ValidateWholeNumbers(input);
         if (!ModelState.IsValid) return View(input);
 
         if (await db.Ingredients.AnyAsync(item => item.Id != id && item.Code == input.Code))
@@ -157,10 +165,10 @@ public sealed class IngredientsController(CafePosDbContext db) : Controller
 
         if (!TryParseDecimal(amount, out var parsedAmount) ||
             parsedAmount <= 0 ||
-            decimal.Round(parsedAmount, 2) != parsedAmount ||
+            decimal.Truncate(parsedAmount) != parsedAmount ||
             parsedAmount > MaximumQuantity - ingredient.StockQuantity)
         {
-            TempData["IngredientError"] = "Số lượng nhập phải lớn hơn 0, tối đa 2 chữ số thập phân và không vượt giới hạn tồn kho.";
+            TempData["IngredientError"] = "Số lượng nhập phải là số nguyên lớn hơn 0 và không vượt giới hạn tồn kho.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -175,7 +183,7 @@ public sealed class IngredientsController(CafePosDbContext db) : Controller
         });
 
         await db.SaveChangesAsync();
-        TempData["IngredientNotice"] = $"Đã nhập thêm {parsedAmount:N2} {ingredient.Unit} {ingredient.Name}.";
+        TempData["IngredientNotice"] = $"Đã nhập thêm {parsedAmount:N0} {ingredient.Unit} {ingredient.Name}.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -185,6 +193,16 @@ public sealed class IngredientsController(CafePosDbContext db) : Controller
         if (string.IsNullOrWhiteSpace(raw)) return false;
         var normalized = raw.Trim().Replace(" ", string.Empty).Replace(',', '.');
         return decimal.TryParse(normalized, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out value);
+    }
+
+    private void ValidateWholeNumbers(Ingredient input)
+    {
+        if (decimal.Truncate(input.StockQuantity) != input.StockQuantity)
+            ModelState.AddModelError(nameof(input.StockQuantity), "Số lượng tồn kho phải là số nguyên không âm.");
+        if (decimal.Truncate(input.MinThreshold) != input.MinThreshold)
+            ModelState.AddModelError(nameof(input.MinThreshold), "Ngưỡng cảnh báo phải là số nguyên không âm.");
+        if (decimal.Truncate(input.UnitPrice) != input.UnitPrice)
+            ModelState.AddModelError(nameof(input.UnitPrice), "Giá sỉ mỗi đơn vị phải là số nguyên VNĐ không âm.");
     }
 
     private static void Normalize(Ingredient input)

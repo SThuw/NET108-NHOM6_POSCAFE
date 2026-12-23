@@ -10,7 +10,9 @@
             <h1>Quản lý nguyên liệu</h1>
             <p class="text-muted">Theo dõi số lượng đang sử dụng, tồn kho đang còn, đơn giá sỉ và tự động trừ kho khi bán món.</p>
         </div>
-        <div class="d-flex gap-2">
+        <div class="excel-quick-actions">
+            <a asp-controller="ExcelTools" asp-action="Export" asp-route-type="ingredients" class="btn btn-excel-export">Xuất Excel</a>
+            <a asp-controller="ExcelTools" asp-action="Index" asp-route-tab="ingredients" class="btn btn-outline-secondary">Nhập / Tải mẫu</a>
             <a asp-controller="Recipes" asp-action="Index" class="btn btn-outline-secondary">Công thức pha chế</a>
             <a asp-action="Create" class="btn btn-primary">+ Thêm nguyên liệu</a>
         </div>
@@ -25,12 +27,34 @@
         <div class="alert alert-danger" role="alert">@error</div>
     }
 
+    @{
+        var lowStockIngredients = Model.Items.Where(i => i.IsActive && i.StockQuantity <= i.MinThreshold).ToList();
+    }
+    @if (lowStockIngredients.Count > 0)
+    {
+        <div class="alert alert-danger border-danger" role="alert" style="border-left: 5px solid #C62828; background: #FEF2F2; color: #8E1B26;">
+            <strong>CẢNH BÁO ĐỎ TỒN KHO:</strong> Có <strong>@lowStockIngredients.Count</strong> nguyên liệu đang sắp hết hoặc đã hết hàng, cần nhập bổ sung ngay:
+            <ul class="mb-0 mt-2 ps-3">
+                @foreach (var low in lowStockIngredients)
+                {
+                    <li>
+                        <strong>@low.Name</strong> (<code>@low.Code</code>) —
+                        <span class="fw-bold text-danger">
+                            @(low.StockQuantity <= 0 ? "HẾT HÀNG" : $"Còn {low.StockQuantity:N0} {low.Unit}")
+                        </span>
+                        (Ngưỡng cảnh báo: @low.MinThreshold.ToString("N0") @low.Unit)
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+
     <div class="management-stats" aria-label="Thống kê kho nguyên liệu">
         <div>
             <span>Tổng nguyên liệu</span>
             <strong>@Model.TotalCount</strong>
         </div>
-        <div>
+        <div class="@(Model.LowStockCount > 0 ? "kpi-card-danger" : "")">
             <span>Sắp hết / Cần nhập</span>
             <strong class="@(Model.LowStockCount > 0 ? "text-danger" : "")">@Model.LowStockCount</strong>
         </div>
@@ -72,8 +96,8 @@
                     <tbody>
                     @foreach (var ingredient in Model.Items)
                     {
-                        var isLow = ingredient.StockQuantity <= ingredient.MinThreshold;
-                        <tr class="@(isLow ? ingredient.StockQuantity <= 0 ? "table-danger" : "table-warning" : "")">
+                        var isLow = ingredient.IsActive && ingredient.StockQuantity <= ingredient.MinThreshold;
+                        <tr class="@(isLow ? "table-danger ingredient-low-row" : "")">
                             <td data-label="Mã"><code>@ingredient.Code</code></td>
                             <td data-label="Tên nguyên liệu">
                                 <strong>@ingredient.Name</strong>
@@ -87,17 +111,17 @@
                             </td>
                             <td data-label="Đơn vị">@ingredient.Unit</td>
                             <td data-label="Đang sử dụng" class="text-end">
-                                <strong>@ingredient.UsedQuantity.ToString("N2")</strong> @ingredient.Unit
+                                <strong>@ingredient.UsedQuantity.ToString("N0")</strong> @ingredient.Unit
                             </td>
                             <td data-label="Đang còn" class="text-end">
-                                <strong>@ingredient.StockQuantity.ToString("N2")</strong> @ingredient.Unit
+                                <strong class="@(isLow ? "text-danger" : "")">@ingredient.StockQuantity.ToString("N0")</strong> @ingredient.Unit
                                 @if (isLow)
                                 {
-                                    <span class="badge @(ingredient.StockQuantity <= 0 ? "bg-danger" : "bg-warning text-dark") ms-1">
-                                        @(ingredient.StockQuantity <= 0 ? "Hết hàng" : "Sắp hết")
+                                    <span class="badge bg-danger ms-1">
+                                        @(ingredient.StockQuantity <= 0 ? "Hết hàng" : "Sắp hết — Cần nhập")
                                     </span>
                                 }
-                                <div class="small text-muted">Ngưỡng: @ingredient.MinThreshold.ToString("N0") @ingredient.Unit</div>
+                                <div class="small @(isLow ? "text-danger fw-semibold" : "text-muted")">Ngưỡng: @ingredient.MinThreshold.ToString("N0") @ingredient.Unit</div>
                             </td>
                             <td data-label="Giá sỉ" class="text-end price-cell">
                                 <strong>@ingredient.UnitPrice.ToString("N0") ₫</strong>/@ingredient.Unit
@@ -105,7 +129,7 @@
                             </td>
                             <td data-label="Nhập kho nhanh">
                                 <form asp-action="ReceiveStock" asp-route-id="@ingredient.Id" method="post" class="d-flex gap-2">
-                                    <input type="text" name="amount" inputmode="decimal" class="form-control form-control-sm" style="min-width:90px" required placeholder="SL..." aria-label="Số lượng nhập thêm cho @ingredient.Name" />
+                                    <input type="text" name="amount" inputmode="numeric" class="form-control form-control-sm" style="min-width:90px" required placeholder="SL nguyên..." aria-label="Số lượng nhập thêm cho @ingredient.Name" />
                                     <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">Nhập kho</button>
                                 </form>
                             </td>

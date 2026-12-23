@@ -1,3 +1,4 @@
+@using System.Globalization
 @model CafePOSManagement.Web.Models.Entities.Ingredient
 @{
     ViewData["Title"] = "Thêm nguyên liệu";
@@ -34,17 +35,17 @@
                 </div>
                 <div>
                     <label asp-for="StockQuantity" class="form-label">Tồn kho ban đầu</label>
-                    <input asp-for="StockQuantity" class="form-control" type="number" min="0" max="100000000" step="0.01" />
+                    <input asp-for="StockQuantity" value="@Math.Round(Model.StockQuantity, 0, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture)" class="form-control" type="number" min="0" max="100000000" step="1" />
                     <span asp-validation-for="StockQuantity" class="field-error"></span>
                 </div>
                 <div>
                     <label asp-for="MinThreshold" class="form-label">Ngưỡng cảnh báo</label>
-                    <input asp-for="MinThreshold" class="form-control" type="number" min="0" max="100000000" step="0.01" />
+                    <input asp-for="MinThreshold" value="@Math.Round(Model.MinThreshold, 0, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture)" class="form-control" type="number" min="0" max="100000000" step="1" />
                     <span asp-validation-for="MinThreshold" class="field-error"></span>
                 </div>
                 <div>
                     <label asp-for="UnitPrice" class="form-label">Giá sỉ / đơn vị (₫)</label>
-                    <input asp-for="UnitPrice" class="form-control" type="number" min="0" max="100000000" step="1" placeholder="Ví dụ: 180" />
+                    <input asp-for="UnitPrice" value="@Math.Round(Model.UnitPrice, 0, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture)" class="form-control" type="number" min="0" max="100000000" step="1" placeholder="Ví dụ: 180" />
                     <span asp-validation-for="UnitPrice" class="field-error"></span>
                 </div>
                 <div class="form-check align-self-end">

@@ -2,7 +2,7 @@
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
     var currentTab = ViewContext.HttpContext.Request.Query["tab"].ToString().ToLowerInvariant();
     var isManager = User.IsInRole("Manager");
-    var isManagement = currentController is "Lab3" or "Products" or "Categories" or "Employees" or "OrderDetail" or "RevenueReport" or "TopSelling" or "Ingredients" or "Recipes" or "InventoryReport";
+    var isManagement = currentController is "Lab3" or "Products" or "Categories" or "Employees" or "OrderDetail" or "RevenueReport" or "TopSelling" or "Ingredients" or "Recipes" or "InventoryReport" or "ExcelTools";
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
     var displayName = User.Identity?.Name ?? "Người dùng";
     var roleName = isManager ? "Quản lý" : "Nhân viên";
@@ -14,11 +14,13 @@
     var pageTitle = currentController switch
     {
         "Pos" => isKioskMode ? "PolyKaFé · Gọi Món Kiosk" : "Bán hàng tại quầy",
+        "ActiveOrders" => "Đơn đang làm",
         "Products" => "Quản lý sản phẩm",
         "Categories" => "Quản lý danh mục",
         "Ingredients" => "Quản lý nguyên liệu",
         "Recipes" => "Công thức pha chế",
         "InventoryReport" => "Báo cáo & Lịch sử tồn kho",
+        "ExcelTools" => "Nhập / Xuất Excel",
         "Employees" => "Quản lý nhân viên",
         "OrderDetail" => "Chi tiết hóa đơn",
         "RevenueReport" => "Thống kê doanh thu",
@@ -79,6 +81,9 @@
                             <svg class="icon"><use href="#i-cashier" /></svg><span>Bán hàng</span><svg class="icon module-chevron"><use href="#i-arrow" /></svg>
                         </a>
                     }
+                    <a asp-controller="ActiveOrders" asp-action="Index" class="sidebar-primary-link @(currentController == "ActiveOrders" ? "active" : "")" aria-current="@(currentController == "ActiveOrders" ? "page" : null)">
+                        <svg class="icon"><use href="#i-cup" /></svg><span>Đơn đang làm</span>
+                    </a>
                     @if (isManager)
                     {
                         <details class="sidebar-module sidebar-management-module" open="@(isManagement ? "open" : null)">
@@ -92,6 +97,7 @@
                                 <a asp-controller="Ingredients" asp-action="Index" data-manage-link class="sidebar-link @(currentController == "Ingredients" ? "active" : "")" aria-current="@(currentController == "Ingredients" ? "page" : null)">Nguyên liệu</a>
                                 <a asp-controller="Recipes" asp-action="Index" data-manage-link class="sidebar-link @(currentController == "Recipes" ? "active" : "")" aria-current="@(currentController == "Recipes" ? "page" : null)">Công thức pha chế</a>
                                 <a asp-controller="InventoryReport" asp-action="Index" data-manage-link class="sidebar-link @(currentController == "InventoryReport" ? "active" : "")" aria-current="@(currentController == "InventoryReport" ? "page" : null)">Báo cáo kho</a>
+                                <a asp-controller="ExcelTools" asp-action="Index" data-manage-link class="sidebar-link @(currentController == "ExcelTools" ? "active" : "")" aria-current="@(currentController == "ExcelTools" ? "page" : null)">Nhập / Xuất Excel</a>
                                 <a asp-controller="Lab3" asp-action="Index" asp-route-tab="cards" data-manage-link class="sidebar-link @(currentController == "Lab3" && currentTab == "cards" ? "active" : "")" aria-current="@(currentController == "Lab3" && currentTab == "cards" ? "page" : null)">Bàn / Thẻ</a>
                                 <a asp-controller="Employees" asp-action="Index" data-manage-link class="sidebar-link @(currentController == "Employees" ? "active" : "")" aria-current="@(currentController == "Employees" ? "page" : null)">Nhân viên</a>
                                 <a asp-controller="Lab3" asp-action="Index" asp-route-tab="orders" data-manage-link class="sidebar-link @((currentController == "Lab3" && currentTab == "orders") || currentController == "OrderDetail" ? "active" : "")" aria-current="@((currentController == "Lab3" && currentTab == "orders") || currentController == "OrderDetail" ? "page" : null)">Hóa đơn</a>
@@ -157,12 +163,57 @@
                 {
                     <div class="header-toolbar">@await RenderSectionAsync("PosToolbar", required: false)</div>
                 }
-                @if (isAuthenticated && currentController != "Pos")
+                @if (isAuthenticated && !isKioskMode)
                 {
-                    <a asp-controller="Login" asp-action="Profile" class="account-link">
-                        <span class="user-avatar" aria-hidden="true"><svg class="icon"><use href="#i-user" /></svg></span>
-                        <span><strong>@displayName</strong><small>@roleName</small></span>
-                    </a>
+                    <div class="header-right-actions">
+                        <div class="dropdown global-notif" id="global-notif" data-summary-url="@Url.Action("Summary", "Notifications")">
+                            <button class="notif-trigger"
+                                    id="notif-toggle"
+                                    type="button"
+                                    data-bs-toggle="dropdown"
+                                    data-bs-auto-close="outside"
+                                    aria-expanded="false"
+                                    aria-controls="notif-panel"
+                                    aria-label="Thông báo bán hàng và kho nguyên liệu">
+                                <svg class="icon notif-bell-icon" aria-hidden="true"><use href="#i-bell" /></svg>
+                                <span class="notif-label">Thông báo</span>
+                                <span id="notif-red-note" class="notif-red-note" hidden></span>
+                                <span id="notif-badge" class="notif-badge is-zero" aria-label="0 thông báo">0</span>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end notif-panel" id="notif-panel" aria-labelledby="notif-toggle">
+                                <div class="notif-panel-header">
+                                    <div>
+                                        <strong id="notif-panel-title">Thông báo quan trọng (0)</strong>
+                                        <small id="notif-updated-at">Đang đồng bộ...</small>
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" id="notif-refresh">Làm mới</button>
+                                </div>
+                                <div id="notif-critical-banner" class="notif-critical-box" hidden></div>
+                                <div id="notif-body" class="notif-body">
+                                    <p class="notif-empty">Đang tải thông báo...</p>
+                                </div>
+                                <div class="notif-panel-footer">
+                                    @if (isManager)
+                                    {
+                                        <a asp-controller="Lab3" asp-action="Index" asp-route-tab="orders">Quản lý đơn hàng</a>
+                                        <a asp-controller="Ingredients" asp-action="Index">Kho nguyên liệu</a>
+                                    }
+                                    else
+                                    {
+                                        <a asp-controller="Pos" asp-action="Index">Quay lại quầy POS</a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (currentController != "Pos")
+                        {
+                            <a asp-controller="Login" asp-action="Profile" class="account-link">
+                                <span class="user-avatar" aria-hidden="true"><svg class="icon"><use href="#i-user" /></svg></span>
+                                <span><strong>@displayName</strong><small>@roleName</small></span>
+                            </a>
+                        }
+                    </div>
                 }
                 else if (!isAuthenticated)
                 {

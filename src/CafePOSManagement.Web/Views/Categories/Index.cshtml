@@ -12,7 +12,11 @@
         </div>
         @if (User.IsInRole("Manager"))
         {
-            <a asp-action="Create" class="btn btn-primary">+ Thêm danh mục mới</a>
+            <div class="excel-quick-actions">
+                <a asp-controller="ExcelTools" asp-action="Export" asp-route-type="categories" class="btn btn-excel-export">Xuất Excel</a>
+                <a asp-controller="ExcelTools" asp-action="Index" asp-route-tab="categories" class="btn btn-outline-secondary">Nhập / Tải mẫu</a>
+                <a asp-action="Create" class="btn btn-primary">+ Thêm danh mục mới</a>
+            </div>
         }
     </div>
 

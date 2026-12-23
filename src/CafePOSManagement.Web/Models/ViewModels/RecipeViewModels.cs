@@ -10,7 +10,11 @@ public sealed record RecipeProductSummaryItem(
     string ImageUrl,
     decimal Price,
     bool IsAvailable,
-    int IngredientCount);
+    int IngredientCount,
+    decimal CostPrice)
+{
+    public decimal CostPercent => Price > 0 ? Math.Round(CostPrice / Price * 100m, 1) : 0m;
+}
 
 public sealed class RecipeIndexViewModel
 {
@@ -31,7 +35,7 @@ public sealed record RecipeIngredientOption(
     string Unit,
     decimal StockQuantity)
 {
-    public string DisplayText => $"{Name} ({Code}) - {Unit} | Tồn: {StockQuantity:0.##}";
+    public string DisplayText => $"{Name} ({Code}) - {Unit} | Tồn: {StockQuantity:N0}";
 }
 
 public sealed record StandardRecipeSuggestionItem(string IngredientName, string AmountText);
@@ -50,6 +54,8 @@ public sealed class RecipeManageViewModel
     public IReadOnlyList<RecipeIngredientOption> AvailableIngredients { get; init; } = [];
     public int TotalActiveIngredients { get; init; }
     public StandardRecipeSuggestion? StandardSuggestion { get; init; }
+    public decimal TotalCost { get; init; }
+    public decimal CostPercent => Product.Price > 0 ? Math.Round(TotalCost / Product.Price * 100m, 1) : 0m;
 }
 
 public sealed class AddRecipeIngredientInput

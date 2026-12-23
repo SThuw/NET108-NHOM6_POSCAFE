@@ -16,12 +16,14 @@ public sealed class RevenueReportService(CafePosDbContext db)
     public async Task<RevenueReportViewModel> GetReportAsync(
         DateTime fromDate,
         DateTime toDate,
+        decimal otherExpenses = 0m,
         CancellationToken cancellationToken = default)
     {
         var start = new DateTimeOffset(fromDate.Date, VietnamOffset);
         var endExclusive = new DateTimeOffset(toDate.Date.AddDays(1), VietnamOffset);
         var numberOfDays = (toDate.Date - fromDate.Date).Days + 1;
         var previousStart = start.AddDays(-numberOfDays);
+        var safeOtherExpenses = Math.Max(0m, Math.Round(otherExpenses, 0, MidpointRounding.AwayFromZero));
 
         var currentOrders = await db.Orders
             .AsNoTracking()
@@ -44,24 +46,74 @@ public sealed class RevenueReportService(CafePosDbContext db)
                 && order.CreatedAt < start)
             .ToListAsync(cancellationToken);
 
+        // Tính giá vốn công thức chuẩn cho từng món từ ProductRecipes × Ingredients.UnitPrice (1 query duy nhất)
+        var recipeCosts = await db.ProductRecipes
+            .AsNoTracking()
+            .Where(r => r.Ingredient != null)
+            .Select(r => new
+            {
+                r.ProductId,
+                LineCost = r.QuantityRequired * r.Ingredient!.UnitPrice
+            })
+            .ToListAsync(cancellationToken);
+
+        var unitCostByProduct = recipeCosts
+            .GroupBy(r => r.ProductId, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.LineCost), StringComparer.OrdinalIgnoreCase);
+
         var monthlyComparison = await BuildMonthlyComparisonAsync(toDate, cancellationToken);
         var totalRevenue = currentOrders.Sum(order => order.Total);
+        var grossSales = currentOrders.Sum(order => order.Subtotal);
+        var totalDiscount = currentOrders.Sum(order => order.DiscountAmount);
+        var totalTax = currentOrders.Sum(order => order.TaxAmount);
+        var netSalesBeforeTax = totalRevenue - totalTax;
+        var ingredientCost = currentOrders.Sum(order => CalculateOrderIngredientCost(order, unitCostByProduct));
+        var grossProfit = netSalesBeforeTax - ingredientCost;
+        var netProfit = grossProfit - safeOtherExpenses;
+
+        var missingRecipeItemCount = currentOrders
+            .SelectMany(o => o.Items)
+            .Where(i => !unitCostByProduct.ContainsKey(i.ProductId))
+            .Sum(i => i.Quantity);
+
         var orderCount = currentOrders.Count;
         var totalCups = currentOrders.SelectMany(order => order.Items).Sum(item => item.Quantity);
-        var averageRevenue = orderCount == 0 ? 0 : totalRevenue / orderCount;
+        var averageRevenue = orderCount == 0 ? 0 : Math.Round(totalRevenue / orderCount, 0, MidpointRounding.AwayFromZero);
 
         var previousRevenue = previousOrders.Sum(order => order.Total);
+        var previousTax = previousOrders.Sum(order => order.TaxAmount);
+        var previousIngredientCost = previousOrders.Sum(order => CalculateOrderIngredientCost(order, unitCostByProduct));
+        var previousNetProfit = previousRevenue - previousTax - previousIngredientCost;
         var previousOrderCount = previousOrders.Count;
         var previousCups = previousOrders.SelectMany(order => order.Items).Sum(item => item.Quantity);
-        var previousAverage = previousOrderCount == 0 ? 0 : previousRevenue / previousOrderCount;
+        var previousAverage = previousOrderCount == 0 ? 0 : Math.Round(previousRevenue / previousOrderCount, 0, MidpointRounding.AwayFromZero);
 
-        var trend = BuildDailyTrend(currentOrders, previousOrders, fromDate.Date, numberOfDays);
+        var trend = BuildDailyTrend(currentOrders, previousOrders, unitCostByProduct, fromDate.Date, numberOfDays);
         var categories = BuildCategories(currentOrders);
         var channels = BuildChannels(currentOrders, totalRevenue);
         var payments = BuildPayments(currentOrders, totalRevenue);
         var peakHours = BuildPeakHours(currentOrders);
-        var topProducts = BuildTopProducts(currentOrders);
+        var topProducts = BuildTopProducts(currentOrders, unitCostByProduct);
         var recentOrders = BuildRecentOrders(currentOrders);
+
+        var profitSummary = new RevenueProfitSummaryViewModel
+        {
+            GrossSales = grossSales,
+            DiscountAmount = totalDiscount,
+            TaxAmount = totalTax,
+            TotalRevenue = totalRevenue,
+            NetSalesBeforeTax = netSalesBeforeTax,
+            IngredientCost = ingredientCost,
+            GrossProfit = grossProfit,
+            OtherExpenses = safeOtherExpenses,
+            NetProfit = netProfit,
+            PreviousNetProfit = previousNetProfit,
+            NetProfitGrowth = Growth(netProfit, previousNetProfit),
+            IngredientCostPct = netSalesBeforeTax <= 0 ? 0 : Math.Round((double)(ingredientCost / netSalesBeforeTax * 100m), 1),
+            NetMarginPct = netSalesBeforeTax <= 0 ? 0 : Math.Round((double)(netProfit / netSalesBeforeTax * 100m), 1),
+            MissingRecipeItemCount = missingRecipeItemCount,
+            Sparkline = trend.NetProfit.TakeLast(8).ToArray() is { Length: > 0 } pts ? pts : [0]
+        };
 
         return new RevenueReportViewModel
         {
@@ -72,6 +124,7 @@ public sealed class RevenueReportService(CafePosDbContext db)
             TotalRevenue = totalRevenue,
             AverageRevenuePerOrder = averageRevenue,
             TotalCups = totalCups,
+            ProfitSummary = profitSummary,
             Kpis = new RevenueKpiSetViewModel
             {
                 Revenue = Metric(totalRevenue, previousRevenue,
@@ -92,6 +145,19 @@ public sealed class RevenueReportService(CafePosDbContext db)
             TopProducts = topProducts,
             RecentOrders = recentOrders
         };
+    }
+
+    private static decimal CalculateOrderIngredientCost(
+        Order order,
+        IReadOnlyDictionary<string, decimal> unitCostByProduct)
+    {
+        var total = 0m;
+        foreach (var item in order.Items)
+        {
+            if (unitCostByProduct.TryGetValue(item.ProductId, out var unitCost))
+                total += unitCost * item.Quantity;
+        }
+        return Math.Round(total, 0, MidpointRounding.AwayFromZero);
     }
 
     private async Task<RevenueMonthlyComparisonViewModel> BuildMonthlyComparisonAsync(
@@ -143,15 +209,24 @@ public sealed class RevenueReportService(CafePosDbContext db)
     private static RevenueTrendViewModel BuildDailyTrend(
         IReadOnlyList<Order> currentOrders,
         IReadOnlyList<Order> previousOrders,
+        IReadOnlyDictionary<string, decimal> unitCostByProduct,
         DateTime fromDate,
         int numberOfDays)
     {
         var currentByDay = currentOrders
             .GroupBy(order => order.CreatedAt.ToOffset(VietnamOffset).Date)
-            .ToDictionary(group => group.Key, group => new DailyTotal(
-                group.Sum(order => order.Total),
-                group.Count(),
-                group.SelectMany(order => order.Items).Sum(item => item.Quantity)));
+            .ToDictionary(group => group.Key, group =>
+            {
+                var revenue = group.Sum(order => order.Total);
+                var tax = group.Sum(order => order.TaxAmount);
+                var cost = group.Sum(order => CalculateOrderIngredientCost(order, unitCostByProduct));
+                return new DailyTotal(
+                    revenue,
+                    tax,
+                    cost,
+                    group.Count(),
+                    group.SelectMany(order => order.Items).Sum(item => item.Quantity));
+            });
 
         var previousByDay = previousOrders
             .GroupBy(order => order.CreatedAt.ToOffset(VietnamOffset).Date)
@@ -161,6 +236,8 @@ public sealed class RevenueReportService(CafePosDbContext db)
         var labels = new List<string>(numberOfDays);
         var currentRevenue = new List<decimal>(numberOfDays);
         var previousRevenue = new List<decimal>(numberOfDays);
+        var dailyIngredientCost = new List<decimal>(numberOfDays);
+        var dailyNetProfit = new List<decimal>(numberOfDays);
         var orders = new List<int>(numberOfDays);
         var averageOrderValue = new List<decimal>(numberOfDays);
         var cups = new List<int>(numberOfDays);
@@ -174,8 +251,10 @@ public sealed class RevenueReportService(CafePosDbContext db)
             labels.Add(date.ToString("dd/MM"));
             currentRevenue.Add(total.Revenue);
             previousRevenue.Add(previousByDay.GetValueOrDefault(previousDate));
+            dailyIngredientCost.Add(total.IngredientCost);
+            dailyNetProfit.Add(total.Revenue - total.TaxAmount - total.IngredientCost);
             orders.Add(total.OrderCount);
-            averageOrderValue.Add(total.OrderCount == 0 ? 0 : total.Revenue / total.OrderCount);
+            averageOrderValue.Add(total.OrderCount == 0 ? 0 : Math.Round(total.Revenue / total.OrderCount, 0, MidpointRounding.AwayFromZero));
             cups.Add(total.Cups);
         }
 
@@ -184,6 +263,8 @@ public sealed class RevenueReportService(CafePosDbContext db)
             Labels = labels,
             CurrentRevenue = currentRevenue,
             PreviousRevenue = previousRevenue,
+            IngredientCost = dailyIngredientCost,
+            NetProfit = dailyNetProfit,
             Orders = orders,
             AverageOrderValue = averageOrderValue,
             Cups = cups
@@ -219,7 +300,7 @@ public sealed class RevenueReportService(CafePosDbContext db)
         var cash = orders.Where(order => order.PaymentMethod == "cash").Sum(order => order.Total);
         var card = orders.Where(order => order.PaymentMethod == "card").Sum(order => order.Total);
         var cashPercent = Percentage(cash, totalRevenue);
-        var cardPercent = Percentage(card, totalRevenue);
+        var cardPercent = Math.Min(Percentage(card, totalRevenue), Math.Max(0, 100 - cashPercent));
         return new RevenuePaymentsViewModel
         {
             CashPct = cashPercent,
@@ -238,7 +319,9 @@ public sealed class RevenueReportService(CafePosDbContext db)
                 Count = group.Count()
             });
 
-        var hours = Enumerable.Range(7, 16).ToArray();
+        var minHour = byHour.Count == 0 ? 7 : Math.Min(7, byHour.Keys.Min());
+        var maxHour = byHour.Count == 0 ? 22 : Math.Max(22, byHour.Keys.Max());
+        var hours = Enumerable.Range(minHour, maxHour - minHour + 1).ToArray();
         return new RevenuePeakHoursViewModel
         {
             Labels = hours.Select(hour => $"{hour:00}:00").ToArray(),
@@ -247,7 +330,9 @@ public sealed class RevenueReportService(CafePosDbContext db)
         };
     }
 
-    private static IReadOnlyList<RevenueTopProductViewModel> BuildTopProducts(IReadOnlyList<Order> orders)
+    private static IReadOnlyList<RevenueTopProductViewModel> BuildTopProducts(
+        IReadOnlyList<Order> orders,
+        IReadOnlyDictionary<string, decimal> unitCostByProduct)
     {
         var ranked = orders
             .SelectMany(order => order.Items)
@@ -258,13 +343,22 @@ public sealed class RevenueReportService(CafePosDbContext db)
                 Category = item.Product?.Category?.Name ?? "Chưa phân loại",
                 Image = item.Product?.ImageUrl ?? "/images/product-fallback.svg"
             })
-            .Select(group => new
+            .Select(group =>
             {
-                group.Key.ProductName,
-                group.Key.Category,
-                group.Key.Image,
-                Cups = group.Sum(item => item.Quantity),
-                Revenue = group.Sum(item => item.LineTotal)
+                var cups = group.Sum(item => item.Quantity);
+                var revenue = group.Sum(item => item.LineTotal);
+                var unitCost = unitCostByProduct.GetValueOrDefault(group.Key.ProductId, 0m);
+                var ingCost = Math.Round(unitCost * cups, 0, MidpointRounding.AwayFromZero);
+                return new
+                {
+                    group.Key.ProductName,
+                    group.Key.Category,
+                    group.Key.Image,
+                    Cups = cups,
+                    Revenue = revenue,
+                    IngredientCost = ingCost,
+                    GrossProfit = revenue - ingCost
+                };
             })
             .OrderByDescending(item => item.Cups)
             .ThenByDescending(item => item.Revenue)
@@ -281,6 +375,8 @@ public sealed class RevenueReportService(CafePosDbContext db)
             Image = item.Image,
             Cups = item.Cups,
             Revenue = item.Revenue,
+            IngredientCost = item.IngredientCost,
+            GrossProfit = item.GrossProfit,
             Share = topQuantity == 0 ? 0 : (int)Math.Round(item.Cups * 100m / topQuantity)
         }).ToArray();
     }
@@ -345,9 +441,9 @@ public sealed class RevenueReportService(CafePosDbContext db)
     };
 
     private sealed record MonthlyOrderRow(DateTimeOffset CreatedAt, decimal Total);
-    private sealed record DailyTotal(decimal Revenue, int OrderCount, int Cups)
+    private sealed record DailyTotal(decimal Revenue, decimal TaxAmount, decimal IngredientCost, int OrderCount, int Cups)
     {
-        public static DailyTotal Empty { get; } = new(0, 0, 0);
+        public static DailyTotal Empty { get; } = new(0, 0, 0, 0, 0);
     }
 }
 
@@ -364,6 +460,7 @@ public sealed record RevenueReportViewModel
     public decimal TotalRevenue { get; init; }
     public decimal AverageRevenuePerOrder { get; init; }
     public int TotalCups { get; init; }
+    public RevenueProfitSummaryViewModel ProfitSummary { get; init; } = new();
     public RevenueKpiSetViewModel Kpis { get; init; } = new();
     public RevenueTrendViewModel Trend { get; init; } = new();
     public IReadOnlyList<RevenueCategoryViewModel> Categories { get; init; } = [];
@@ -405,11 +502,32 @@ public sealed record RevenueMetricViewModel
     public IReadOnlyList<decimal> Sparkline { get; init; } = [];
 }
 
+public sealed record RevenueProfitSummaryViewModel
+{
+    public decimal GrossSales { get; init; }
+    public decimal DiscountAmount { get; init; }
+    public decimal TaxAmount { get; init; }
+    public decimal TotalRevenue { get; init; }
+    public decimal NetSalesBeforeTax { get; init; }
+    public decimal IngredientCost { get; init; }
+    public decimal GrossProfit { get; init; }
+    public decimal OtherExpenses { get; init; }
+    public decimal NetProfit { get; init; }
+    public decimal PreviousNetProfit { get; init; }
+    public double NetProfitGrowth { get; init; }
+    public double IngredientCostPct { get; init; }
+    public double NetMarginPct { get; init; }
+    public int MissingRecipeItemCount { get; init; }
+    public IReadOnlyList<decimal> Sparkline { get; init; } = [];
+}
+
 public sealed record RevenueTrendViewModel
 {
     public IReadOnlyList<string> Labels { get; init; } = [];
     public IReadOnlyList<decimal> CurrentRevenue { get; init; } = [];
     public IReadOnlyList<decimal> PreviousRevenue { get; init; } = [];
+    public IReadOnlyList<decimal> IngredientCost { get; init; } = [];
+    public IReadOnlyList<decimal> NetProfit { get; init; } = [];
     public IReadOnlyList<int> Orders { get; init; } = [];
     public IReadOnlyList<decimal> AverageOrderValue { get; init; } = [];
     public IReadOnlyList<int> Cups { get; init; } = [];
@@ -463,6 +581,8 @@ public sealed record RevenueTopProductViewModel
     public string Image { get; init; } = "";
     public int Cups { get; init; }
     public decimal Revenue { get; init; }
+    public decimal IngredientCost { get; init; }
+    public decimal GrossProfit { get; init; }
     public int Share { get; init; }
 }
 

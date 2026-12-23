@@ -15,11 +15,13 @@ public sealed class RevenueReportController(CafePosDbContext db, TimeProvider cl
     public async Task<IActionResult> Index(
         DateTime? fromDate,
         DateTime? toDate,
+        decimal? otherExpense,
         CancellationToken cancellationToken)
     {
         var today = clock.GetUtcNow().ToOffset(VietnamOffset).Date;
         var resolvedTo = toDate?.Date ?? today;
         var resolvedFrom = fromDate?.Date ?? new DateTime(resolvedTo.Year, resolvedTo.Month, 1);
+        var resolvedOtherExpense = Math.Clamp(Math.Round(otherExpense ?? 0m, 0, MidpointRounding.AwayFromZero), 0m, 1_000_000_000_000m);
 
         if (resolvedFrom > resolvedTo)
         {
@@ -41,7 +43,7 @@ public sealed class RevenueReportController(CafePosDbContext db, TimeProvider cl
                 "Khoảng thời gian quá dài. Vui lòng chọn tối đa 367 ngày để bảo đảm tốc độ báo cáo."));
         }
 
-        var model = await _service.GetReportAsync(resolvedFrom, resolvedTo, cancellationToken);
+        var model = await _service.GetReportAsync(resolvedFrom, resolvedTo, resolvedOtherExpense, cancellationToken);
         return View(model with
         {
             CurrentDate = today.ToString("yyyy-MM-dd"),
