@@ -28,6 +28,15 @@ public sealed record Order
     public string PaymentMethod { get; init; } = "cash";
     [Required, StringLength(30), Display(Name = "Trạng thái")]
     public string Status { get; init; } = "Hoàn thành";
+    [Required, StringLength(30), Display(Name = "Trạng thái thanh toán")]
+    public string PaymentStatus { get; init; } = "Chưa thanh toán";
+    [Required, StringLength(30), Display(Name = "Trạng thái giao món")]
+    public string OrderStatus { get; init; } = "Đang pha chế";
+    public DateTimeOffset? CompletedAt { get; init; }
+    [StringLength(40)]
+    public string? CardId { get; init; }
+    [JsonIgnore]
+    public Card? Card { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
     // List hỗ trợ EF thêm navigation khi materialize; Service cũ vẫn trả danh sách chỉ đọc.
     public IReadOnlyList<OrderItem> Items { get; init; } = new List<OrderItem>();

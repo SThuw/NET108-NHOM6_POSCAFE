@@ -40,6 +40,11 @@ public sealed class LoginController(
             ModelState.AddModelError("", "Email hoặc mật khẩu không đúng.");
             return View(model);
         }
+        if (!user.Active)
+        {
+            ModelState.AddModelError("", "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Quản lý.");
+            return View(model);
+        }
 
         var claims = new[]
         {

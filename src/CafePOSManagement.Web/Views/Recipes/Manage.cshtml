@@ -57,13 +57,14 @@
                         <table class="table management-table align-middle">
                             <thead>
                                 <tr>
-                                    <th scope="col">Mã</th>
-                                    <th scope="col">Nguyên liệu</th>
-                                    <th scope="col">Đơn vị</th>
-                                    <th scope="col">Tồn kho</th>
-                                    <th scope="col" style="min-width: 210px;">Định lượng / 1 phần</th>
-                                    <th scope="col" class="text-end">Thành tiền</th>
-                                    <th scope="col">Thao tác</th>
+                                    <th scope="col" class="text-center text-nowrap" style="min-width: 96px;">Mã</th>
+                                    <th scope="col" class="text-center">Nguyên liệu</th>
+                                    <th scope="col" class="text-center text-nowrap">Đơn vị</th>
+                                    <th scope="col" class="text-center text-nowrap">Tồn kho</th>
+                                    <th scope="col" class="text-center text-nowrap">Định lượng (Size M)</th>
+                                    <th scope="col" class="text-center text-nowrap">Size L (×1.25)</th>
+                                    <th scope="col" class="text-center text-nowrap">Thành tiền</th>
+                                    <th scope="col" class="text-center text-nowrap">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -75,41 +76,65 @@
                                 var ingUnit = ing?.Unit ?? string.Empty;
                                 var qtyText = item.QuantityRequired.ToString("0.##", CultureInfo.InvariantCulture);
                                 var lineCost = item.QuantityRequired * (ing?.UnitPrice ?? 0m);
+                                var unitLower = ingUnit.Trim().ToLowerInvariant();
+                                var isCountUnit = unitLower is "cái" or "hộp" or "gói" or "cặp" or "quả" or "lát";
+                                var defaultSizeLQty = isCountUnit
+                                    ? item.QuantityRequired
+                                    : Math.Round(item.QuantityRequired * 1.25m, 0, MidpointRounding.AwayFromZero);
+                                var sizeLQty = item.SizeLQuantityRequired ?? defaultSizeLQty;
+                                var sizeLText = sizeLQty.ToString("0.##", CultureInfo.InvariantCulture);
+                                var isAutoSizeL = !item.SizeLQuantityRequired.HasValue;
 
                                 <tr>
-                                    <td data-label="Mã"><code>@ingCode</code></td>
-                                    <td data-label="Nguyên liệu">
+                                    <td data-label="Mã" class="text-center text-nowrap"><code class="text-nowrap">@ingCode</code></td>
+                                    <td data-label="Nguyên liệu" class="text-center">
                                         <strong>@ingName</strong>
                                         @if (ing is not null && !ing.IsActive)
                                         {
                                             <span class="badge bg-secondary ms-1">Ngừng dùng</span>
                                         }
                                     </td>
-                                    <td data-label="Đơn vị">@ingUnit</td>
-                                    <td data-label="Tồn kho">@(ing is not null ? ing.StockQuantity.ToString("N0") : "—") @ingUnit</td>
-                                    <td data-label="Định lượng">
-                                        <form asp-action="UpdateQuantity" method="post" class="d-flex align-items-center gap-2">
-                                            <input type="hidden" name="id" value="@item.Id" />
-                                            <input type="hidden" name="productId" value="@Model.Product.Id" />
-                                            <input type="text"
-                                                   name="quantityRequiredRaw"
-                                                   value="@qtyText"
-                                                   inputmode="decimal"
-                                                   required
-                                                   class="form-control form-control-sm"
-                                                   aria-label="Định lượng @ingName"
-                                                   placeholder="VD: 25 hoặc 1" />
-                                            <button type="submit" class="btn btn-sm btn-primary">Lưu</button>
-                                        </form>
+                                    <td data-label="Đơn vị" class="text-center text-nowrap">@ingUnit</td>
+                                    <td data-label="Tồn kho" class="text-center text-nowrap">@(ing is not null ? ing.StockQuantity.ToString("N0") : "—") @ingUnit</td>
+                                    <td data-label="Định lượng" class="text-center text-nowrap">
+                                        <strong>@qtyText</strong> <span class="text-muted">@ingUnit</span>
                                     </td>
-                                    <td data-label="Thành tiền" class="text-end text-nowrap">
+                                    <td data-label="Size L" class="text-center text-nowrap">
+                                        <div><strong>@sizeLText</strong> <span class="text-muted">@ingUnit</span></div>
+                                        <div class="d-flex align-items-center justify-content-center gap-1 mt-1">
+                                            <span class="text-muted" style="font-size:11px;">@(isAutoSizeL ? "tự động ×1.25" : "đã tùy chỉnh")</span>
+                                            @if (!isAutoSizeL)
+                                            {
+                                                <form asp-action="UpdateQuantity" method="post" class="d-inline">
+                                                    <input type="hidden" name="id" value="@item.Id" />
+                                                    <input type="hidden" name="productId" value="@Model.Product.Id" />
+                                                    <input type="hidden" name="quantityRequiredRaw" value="@qtyText" />
+                                                    <input type="hidden" name="autoSizeL" value="true" />
+                                                    <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size:11px;" title="Đặt lại về tự động ×1.25">Đặt lại</button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td data-label="Thành tiền" class="text-center text-nowrap">
                                         <strong>@lineCost.ToString("N0") ₫</strong>
                                         @if (ing is not null)
                                         {
                                             <div class="small text-muted">@ing.UnitPrice.ToString("N0") ₫/@ingUnit</div>
                                         }
                                     </td>
-                                    <td data-label="Thao tác">
+                                    <td data-label="Thao tác" class="text-center text-nowrap">
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary me-1 btn-edit-recipe"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#edit-recipe-modal"
+                                                data-id="@item.Id"
+                                                data-name="@ingName"
+                                                data-unit="@ingUnit"
+                                                data-qtym="@qtyText"
+                                                data-qtyl="@sizeLText"
+                                                data-auto="@(isAutoSizeL ? "true" : "false")">
+                                            Chỉnh sửa
+                                        </button>
                                         <form asp-action="RemoveIngredient" method="post" class="d-inline">
                                             <input type="hidden" name="id" value="@item.Id" />
                                             <input type="hidden" name="productId" value="@Model.Product.Id" />
@@ -211,4 +236,58 @@
             </section>
         </div>
     </div>
+
+<div class="modal fade" id="edit-recipe-modal" tabindex="-1" aria-labelledby="edit-recipe-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <form asp-action="UpdateQuantity" method="post" class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="edit-recipe-title">Chỉnh sửa định lượng</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="id" id="er-id" />
+                <input type="hidden" name="productId" value="@Model.Product.Id" />
+                <p class="small text-muted mb-3">Nguyên liệu: <strong id="er-name" class="text-dark"></strong> (<span id="er-unit"></span>)</p>
+                <div class="mb-3">
+                    <label for="er-qtym" class="form-label fw-semibold">Định lượng Size M</label>
+                    <input type="text" id="er-qtym" name="quantityRequiredRaw" inputmode="decimal" required class="form-control" placeholder="VD: 25 hoặc 0.5" />
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="er-auto" name="autoSizeL" value="true" />
+                    <label class="form-check-label small" for="er-auto">Tự động tính Size L (×1.25)</label>
+                </div>
+                <div class="mb-1">
+                    <label for="er-qtyl" class="form-label fw-semibold">Định lượng Size L (tùy chỉnh)</label>
+                    <input type="text" id="er-qtyl" name="sizeLQuantityRaw" inputmode="decimal" class="form-control" placeholder="VD: 30 hoặc 6.5" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                <button type="submit" class="btn btn-primary btn-sm">Lưu thay đổi</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const autoChk = document.getElementById('er-auto');
+        const qtyLInput = document.getElementById('er-qtyl');
+        const syncAuto = () => {
+            if (!autoChk || !qtyLInput) return;
+            qtyLInput.disabled = autoChk.checked;
+        };
+        autoChk?.addEventListener('change', syncAuto);
+        document.querySelectorAll('.btn-edit-recipe').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.getElementById('er-id').value = btn.dataset.id;
+                document.getElementById('er-name').textContent = btn.dataset.name;
+                document.getElementById('er-unit').textContent = btn.dataset.unit;
+                document.getElementById('er-qtym').value = btn.dataset.qtym;
+                document.getElementById('er-qtyl').value = btn.dataset.qtyl;
+                if (autoChk) autoChk.checked = (btn.dataset.auto === 'true');
+                syncAuto();
+            });
+        });
+    });
+</script>
 </div>

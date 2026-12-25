@@ -65,15 +65,29 @@ public sealed class DbOrderService(
 
         var order = Calculate(input) with { CreatedByUserId = createdByUserId };
 
-        // Lấy DiscountId nếu có mã giảm giá.
+        // Lấy DiscountId nếu có mã giảm giá (hỗ trợ mã hội viên Kiosk SALE5 / SALE15).
         int? discountId = null;
         if (!string.IsNullOrWhiteSpace(input.DiscountCode))
         {
+            var code = input.DiscountCode.Trim();
+            if (string.Equals(code, "SALE15", StringComparison.OrdinalIgnoreCase))
+                code = "THANK15";
+
             discountId = db.Discounts
-                .Where(d => d.Code == input.DiscountCode && d.IsActive)
+                .Where(d => d.Code == code && d.IsActive)
                 .Select(d => (int?)d.Id)
-                .FirstOrDefault()
-                ?? throw new ValidationException("Mã giảm giá không hợp lệ.");
+                .FirstOrDefault();
+
+            if (discountId is null && string.Equals(code, "SALE5", StringComparison.OrdinalIgnoreCase))
+            {
+                var sale5 = new Discount { Code = "SALE5", Name = "Giảm 5% (Thành viên mới)", DiscountPercent = 5, IsActive = true };
+                db.Discounts.Add(sale5);
+                db.SaveChanges();
+                discountId = sale5.Id;
+            }
+
+            if (discountId is null)
+                throw new ValidationException("Mã giảm giá không hợp lệ.");
         }
 
         // Tạo số thứ tự đơn trong transaction; sử dụng ExecutionStrategy vì DB có retry on failure.
@@ -241,11 +255,26 @@ public sealed class DbOrderService(
         var discountPercent = 0m;
         if (!string.IsNullOrWhiteSpace(input.DiscountCode))
         {
+            var code = input.DiscountCode.Trim();
+            if (string.Equals(code, "SALE15", StringComparison.OrdinalIgnoreCase))
+                code = "THANK15";
+
             var discount = db.Discounts
                 .AsNoTracking()
-                .FirstOrDefault(d => d.Code == input.DiscountCode && d.IsActive)
-                ?? throw new ValidationException("Mã giảm giá không hợp lệ.");
-            discountPercent = discount.DiscountPercent;
+                .FirstOrDefault(d => d.Code == code && d.IsActive);
+
+            if (discount is null && string.Equals(code, "SALE5", StringComparison.OrdinalIgnoreCase))
+            {
+                discountPercent = 5m;
+            }
+            else if (discount is null)
+            {
+                throw new ValidationException("Mã giảm giá không hợp lệ.");
+            }
+            else
+            {
+                discountPercent = discount.DiscountPercent;
+            }
         }
 
         var catalog = products.GetProducts().ToDictionary(p => p.Id);

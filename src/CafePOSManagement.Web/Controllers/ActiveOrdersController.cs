@@ -139,7 +139,7 @@ public sealed class ActiveOrdersController(
         var current = await db.Orders
             .AsNoTracking()
             .Where(o => o.Id == id)
-            .Select(o => new { o.Id, o.OrderNumber, o.Status })
+            .Select(o => new { o.Id, o.OrderNumber, o.Status, o.CardId })
             .FirstOrDefaultAsync(ct);
 
         if (current is null)
@@ -160,14 +160,25 @@ public sealed class ActiveOrdersController(
             return RedirectToAction(nameof(Index), new { scope = normalizedScope, search = normalizedSearch });
         }
 
+        DateTimeOffset? completedAt = newStatus is "Hoàn thành" or "Hủy đơn" ? clock.GetUtcNow() : null;
         var affected = await db.Orders
             .Where(o => o.Id == id && o.Status != "Hoàn thành" && o.Status != "Hủy đơn" && o.Status != "Đã hủy")
-            .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, newStatus), ct);
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.Status, newStatus)
+                .SetProperty(o => o.OrderStatus, newStatus)
+                .SetProperty(o => o.CompletedAt, completedAt), ct);
 
         if (affected == 0)
         {
             TempData["ActiveOrderError"] = $"Đơn {current.OrderNumber} đã được cập nhật trước đó. Vui lòng kiểm tra lại.";
             return RedirectToAction(nameof(Index), new { scope = normalizedScope, search = normalizedSearch });
+        }
+
+        if (!string.IsNullOrEmpty(current.CardId) && newStatus is "Hoàn thành" or "Hủy đơn")
+        {
+            await db.Cards
+                .Where(c => c.Id == current.CardId)
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsOccupied, false), ct);
         }
 
         if (newStatus == "Hủy đơn")
@@ -213,18 +224,25 @@ public sealed class ActiveOrdersController(
         var items = order.Items
             .Select(item =>
             {
+                var isSizeL = note.Contains($"{item.ProductName} (Size L", StringComparison.OrdinalIgnoreCase);
                 var recipeLines = new List<ActiveOrderRecipeLineViewModel>();
                 if (recipesByProduct.TryGetValue(item.ProductId, out var recipes))
                 {
                     foreach (var r in recipes)
                     {
                         if (r.Ingredient is null) continue;
+                        var unitLower = r.Ingredient.Unit.Trim().ToLowerInvariant();
+                        var isCountUnit = unitLower is "cái" or "hộp" or "gói" or "cặp" or "quả" or "lát";
+                        var qtyPerUnit = isSizeL
+                            ? (r.SizeLQuantityRequired ?? (isCountUnit ? r.QuantityRequired : Math.Round(r.QuantityRequired * 1.25m, 0, MidpointRounding.AwayFromZero)))
+                            : r.QuantityRequired;
+
                         recipeLines.Add(new ActiveOrderRecipeLineViewModel(
                             IngredientCode: r.Ingredient.Code,
                             IngredientName: r.Ingredient.Name,
                             Unit: r.Ingredient.Unit,
-                            QtyPerUnit: r.QuantityRequired,
-                            TotalQtyForOrder: r.QuantityRequired * item.Quantity,
+                            QtyPerUnit: qtyPerUnit,
+                            TotalQtyForOrder: qtyPerUnit * item.Quantity,
                             CurrentStock: r.Ingredient.StockQuantity,
                             MinThreshold: r.Ingredient.MinThreshold,
                             IsLowStock: r.Ingredient.StockQuantity <= r.Ingredient.MinThreshold));
@@ -232,9 +250,10 @@ public sealed class ActiveOrdersController(
                 }
 
                 var categoryName = item.Product?.Category?.Name ?? "Thực đơn";
+                var displayName = isSizeL ? $"{item.ProductName} (Size L)" : item.ProductName;
                 return new ActiveOrderItemViewModel(
                     ProductId: item.ProductId,
-                    ProductName: item.ProductName,
+                    ProductName: displayName,
                     Quantity: item.Quantity,
                     CategoryName: categoryName,
                     RecipeLines: recipeLines);

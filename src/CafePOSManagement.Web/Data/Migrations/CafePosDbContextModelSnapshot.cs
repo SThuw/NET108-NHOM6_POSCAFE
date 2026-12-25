@@ -613,6 +613,14 @@ namespace CafePOSManagement.Web.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("CardId")
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetimeoffset")
@@ -645,6 +653,13 @@ namespace CafePOSManagement.Web.Data.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(20)");
 
+                    b.Property<string>("OrderStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("Đang pha chế");
+
                     b.Property<string>("OrderType")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -654,6 +669,13 @@ namespace CafePOSManagement.Web.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PaymentStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("Chưa thanh toán");
 
                     b.Property<Guid>("RequestId")
                         .HasColumnType("uniqueidentifier");
@@ -681,6 +703,8 @@ namespace CafePOSManagement.Web.Data.Migrations
                         .HasColumnName("TotalAmount");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CardId");
 
                     b.HasIndex("CreatedAt");
 
@@ -1286,6 +1310,10 @@ namespace CafePOSManagement.Web.Data.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal?>("SizeLQuantityRequired")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("IngredientId");
@@ -1296,6 +1324,8 @@ namespace CafePOSManagement.Web.Data.Migrations
                     b.ToTable("ProductRecipes", null, t =>
                         {
                             t.HasCheckConstraint("CK_ProductRecipes_Qty", "[QuantityRequired] > 0");
+
+                            t.HasCheckConstraint("CK_ProductRecipes_SizeLQty", "[SizeLQuantityRequired] IS NULL OR [SizeLQuantityRequired] > 0");
                         });
                 });
 
@@ -1447,6 +1477,11 @@ namespace CafePOSManagement.Web.Data.Migrations
 
             modelBuilder.Entity("CafePOSManagement.Web.Models.Entities.Order", b =>
                 {
+                    b.HasOne("CafePOSManagement.Web.Models.Entities.Card", "Card")
+                        .WithMany()
+                        .HasForeignKey("CardId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("CafePOSManagement.Web.Models.Entities.User", "CreatedByUser")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
@@ -1456,6 +1491,8 @@ namespace CafePOSManagement.Web.Data.Migrations
                         .WithMany("Orders")
                         .HasForeignKey("DiscountId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Card");
 
                     b.Navigation("CreatedByUser");
 

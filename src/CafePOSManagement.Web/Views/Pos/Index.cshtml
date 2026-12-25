@@ -57,17 +57,39 @@
         <div class="cart-scroll" tabindex="0" aria-label="Các món trong giỏ"><div id="cart-items"></div><div id="cart-empty" class="empty-state" hidden><svg class="icon"><use href="#i-bag" /></svg><h3>Giỏ hàng trống</h3><p>Chọn món để bắt đầu đơn hàng.</p></div></div>
         <div class="cart-bottom">
             <div class="order-controls surface">
-                <div class="order-type-field" id="order-type-field" @(isKioskMode ? "style=\"display:none!important;\"" : "")><span class="field-label" id="order-type-label">Loại đơn hàng</span><div class="segmented" role="group" aria-labelledby="order-type-label" id="order-types">
+                <div class="order-type-field" id="order-type-field" style="grid-column: 1 / -1;@(isKioskMode ? "display:none!important;" : "")"><span class="field-label" id="order-type-label">Loại đơn hàng</span><div class="segmented" role="group" aria-labelledby="order-type-label" id="order-types">
                     <button type="button" data-order="pickup" class="active" aria-pressed="true"><svg class="icon"><use href="#i-bag" /></svg>Mang đi</button>
                     <button type="button" data-order="delivery" aria-pressed="false" disabled data-not-integrated title="Chưa hỗ trợ — cần tích hợp nhập địa chỉ giao hàng"><svg class="icon"><use href="#i-bike" /></svg>Giao hàng</button>
                     <button type="button" data-order="dinein" aria-pressed="false"><svg class="icon"><use href="#i-table" /></svg>Tại bàn</button>
                 </div></div>
-                <div class="discount-field" id="discount-field" @(isKioskMode ? "style=\"display:none!important;\"" : "")>
+                <div class="mb-2 p-2 rounded border bg-light" id="pos-drink-options" style="display:none;grid-column: 1 / -1;">
+                    <div class="small fw-semibold mb-1 text-dark" id="pos-opt-title">Tùy chọn</div>
+                    <div class="d-flex flex-wrap gap-1 mb-1 align-items-center">
+                        <span class="small text-muted me-1">Size:</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 opt-btn" data-group="size" data-val="Size M">M</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 opt-btn" data-group="size" data-val="Size L (+5k)">L (+5k)</button>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1 mb-1 align-items-center">
+                        <span class="small text-muted me-1">Đường:</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 opt-btn" data-group="sugar" data-val="0% đường">0%</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 opt-btn" data-group="sugar" data-val="50% đường">50%</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 opt-btn" data-group="sugar" data-val="70% đường">70%</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 opt-btn" data-group="sugar" data-val="100% đường">100%</button>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1 align-items-center">
+                        <span class="small text-muted me-1">Đá:</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 opt-btn" data-group="ice" data-val="Không đá">Không</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 opt-btn" data-group="ice" data-val="Ít đá">Ít</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 opt-btn" data-group="ice" data-val="Đá vừa">Vừa</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 opt-btn" data-group="ice" data-val="Đá riêng">Riêng</button>
+                    </div>
+                </div>
+                <div class="note-field" id="note-field" style="grid-column: 1 / -1;"><label class="field-label" for="order-note">Ghi chú đơn hàng</label><input class="form-control" id="order-note" type="text" maxlength="200" placeholder="Bấm vào món trong giỏ để chọn khẩu vị..." /></div>
+                <div class="discount-field" id="discount-field" style="grid-column: 1 / -1;@(isKioskMode ? "display:none!important;" : "")">
                     <label class="field-label" id="discount-label-title" for="discount">Ưu đãi / Giảm giá</label>
                     <div id="vip-member-badge" class="vip-member-badge" hidden></div>
                     <select id="discount" class="form-select"><option value="">Không giảm giá</option>@foreach (var discount in Model.Discounts) { <option value="@discount.Code">@discount.Name</option> }</select>
                 </div>
-                <div class="note-field" id="note-field"><label class="field-label" for="order-note">Ghi chú đơn hàng</label><input class="form-control" id="order-note" type="text" maxlength="200" placeholder="Nhập ghi chú (ít đá, giảm ngọt...)" /></div>
             </div>
             <dl class="order-summary">
                 <div><dt>Tạm tính</dt><dd id="subtotal">0 ₫</dd></div>
@@ -83,13 +105,12 @@
                 </div>
                 <div class="total-row"><dt>Tổng cộng</dt><dd id="total" data-testid="cart-total">0 ₫</dd></div>
             </dl>
-            <fieldset class="payment-field"><legend>Phương thức thanh toán</legend><div class="payment-options" id="payment-options">
+            <fieldset class="payment-field"><legend>Phương thức thanh toán</legend><div class="payment-options" id="payment-options" style="grid-template-columns: repeat(2, 1fr);">
                 <label class="payment-option"><input type="radio" name="payment" value="cash" checked /><span><svg class="icon"><use href="#i-cash" /></svg>Tiền mặt</span></label>
-                <label class="payment-option"><input type="radio" name="payment" value="card" /><span><svg class="icon"><use href="#i-card" /></svg>Thẻ ngân hàng<small class="not-integrated">Thủ công tại quầy</small></span></label>
-                <label class="payment-option"><input type="radio" name="payment" value="wallet" /><span><svg class="icon"><use href="#i-wallet" /></svg>Ví điện tử<small class="not-integrated">Thủ công tại quầy</small></span></label>
+                <label class="payment-option"><input type="radio" name="payment" value="card" /><span><svg class="icon"><use href="#i-card" /></svg>Ngân hàng</span></label>
             </div></fieldset>
             <button class="btn btn-primary checkout-button" id="checkout" type="button" disabled>Ghi nhận đơn <svg class="icon"><use href="#i-arrow" /></svg></button>
-            <p class="preview-note">Ghi nhận đơn nội bộ · Chưa kết nối ngân hàng/ví</p>
+            <p class="preview-note">Ghi nhận đơn hàng PolyKaFé</p>
         </div>
     </aside>
 </div>
@@ -124,5 +145,118 @@
 <div class="modal fade" id="clear-modal" tabindex="-1" aria-labelledby="clear-title" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5 text-danger" id="clear-title">Xóa giỏ hàng?</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Đóng"></button></div><div class="modal-body">Tất cả các món đã chọn, giảm giá, thuế VAT, ghi chú và phương thức thanh toán sẽ bị xóa sạch khỏi đơn hàng hiện tại. Thao tác này không thể hoàn tác.</div><div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Giữ lại</button><button class="btn btn-danger" id="confirm-clear" type="button">Xóa tất cả món</button></div></div></div></div>
 }
 <div class="modal fade" id="calculator-modal" tabindex="-1" aria-labelledby="calculator-title" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5" id="calculator-title">Máy tính nhẩm</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Đóng"></button></div><div class="modal-body"><form id="calculator-form"><label for="calc-a" class="form-label">Số thứ nhất</label><input class="form-control mb-3" id="calc-a" type="number" step="any" required /><label for="calc-operation" class="form-label">Phép tính</label><select id="calc-operation" class="form-select mb-3"><option value="add">Cộng (+)</option><option value="subtract">Trừ (−)</option><option value="multiply">Nhân (×)</option><option value="divide">Chia (÷)</option></select><label for="calc-b" class="form-label">Số thứ hai</label><input class="form-control mb-3" id="calc-b" type="number" step="any" required /><button class="btn btn-primary w-100" type="submit">Tính kết quả</button><output class="calculator-result" id="calc-result" aria-live="polite">Nhập hai số để bắt đầu.</output></form></div></div></div></div>
-<div class="modal fade" id="receipt-modal" tabindex="-1" aria-labelledby="receipt-title" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5" id="receipt-title">Xem trước đơn hàng</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Đóng"></button></div><div class="modal-body receipt-content"><div class="receipt-brand">Cafe<span>POS</span></div><p class="receipt-watermark">TẠM TÍNH · CHƯA CHỐT ĐƠN</p><p id="receipt-meta"></p><div id="receipt-lines"></div><dl id="receipt-summary" class="order-summary"></dl><p id="receipt-note"></p><p class="receipt-disclaimer">Phiếu nội bộ, không phải hóa đơn điện tử. Chưa kết nối ngân hàng hoặc ví điện tử.</p></div><div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Đơn mới (Đóng)</button><button class="btn btn-warning" id="edit-last-order" type="button" style="display:none;">↩ Sửa / Thêm món cho đơn này</button><a href="/Kiosk" class="btn btn-danger fw-bold" id="kiosk-modal-return-btn" style="display:none;">Hoàn tất &amp; Về trang chủ (<span id="kiosk-countdown">12</span>s)</a><button class="btn btn-primary" id="print-preview" type="button"><svg class="icon"><use href="#i-print" /></svg>In hóa đơn</button></div></div></div></div>
-@section Scripts { <script src="~/js/pos.js" asp-append-version="true" defer></script> }
+<div class="modal fade" id="receipt-modal" tabindex="-1" aria-labelledby="receipt-title" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5" id="receipt-title">Xem trước đơn hàng</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Đóng"></button></div><div class="modal-body receipt-content"><div class="receipt-brand">Cafe<span>POS</span></div><p class="receipt-watermark">TẠM TÍNH · CHƯA CHỐT ĐƠN</p><p id="receipt-meta"></p><div id="receipt-lines"></div><dl id="receipt-summary" class="order-summary"></dl><p id="receipt-note"></p><p class="receipt-disclaimer">Phiếu thanh toán nội bộ PolyKaFé. Cảm ơn quý khách!</p></div><div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Đơn mới (Đóng)</button><button class="btn btn-warning" id="edit-last-order" type="button" style="display:none;">↩ Sửa / Thêm món cho đơn này</button><a href="/Kiosk" class="btn btn-danger fw-bold" id="kiosk-modal-return-btn" style="display:none;">Hoàn tất &amp; Về trang chủ</a><button class="btn btn-primary" id="print-preview" type="button"><svg class="icon"><use href="#i-print" /></svg>In hóa đơn</button></div></div></div></div>
+<div class="modal fade" id="vietqr-modal" tabindex="-1" aria-labelledby="vietqr-title" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content text-center">
+            <div class="modal-header"><h2 class="modal-title fs-5" id="vietqr-title">Quét mã Ngân hàng</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+            <div class="modal-body">
+                <p class="small text-muted mb-2">NGUYEN KIM SONG THU - 0937969831</p>
+                <img src="~/images/vietqr-thu.jpg" alt="VietQR thanh toán" class="img-fluid rounded border" style="max-width:230px;" />
+                <div class="mt-2 small fw-semibold text-primary" id="pos-vietqr-amount">Số tiền cần chuyển: 0 ₫</div>
+                <div class="mt-3 d-flex align-items-center justify-content-center gap-2 text-warning-emphasis" id="vietqr-waiting">
+                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    <span class="small fw-medium">Đang chờ xác nhận thanh toán...</span>
+                </div>
+                <div class="mt-3 text-success fw-bold small" id="vietqr-success" style="display:none;">Thanh toán thành công! Đang tạo đơn...</div>
+            </div>
+            <div class="modal-footer flex-column gap-2">
+                <button class="btn btn-success w-100 fw-semibold" id="confirm-vietqr-paid" type="button">Đã chuyển khoản xong</button>
+                <button class="btn btn-outline-secondary btn-sm w-100" type="button" data-bs-dismiss="modal">Hủy</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="kiosk-print-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:3000;align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:18px;padding:32px 28px;max-width:440px;width:90%;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.3);">
+        <div style="font-size:48px;line-height:1;margin-bottom:12px;">🖨️</div>
+        <h2 style="font-size:24px;font-weight:800;color:#4a2c2a;margin-bottom:10px;">Đã in hóa đơn</h2>
+        <p class="text-muted mb-0" style="font-size:15px;">Tự động quay về trang chủ sau <strong id="kiosk-print-cd">5</strong> giây...</p>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/js/pos.js" asp-append-version="true" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const noteInput = document.getElementById('order-note');
+            const panel = document.getElementById('pos-drink-options');
+            const title = document.getElementById('pos-opt-title');
+            const itemOpts = new Map();
+            let activeName = '';
+
+            const syncCheckoutLock = () => {
+                const checkoutBtn = document.getElementById('checkout');
+                const cartRows = [...document.querySelectorAll('#cart-items .cart-item h3')].map(el => el.textContent.trim()).filter(Boolean);
+                if (!checkoutBtn || !cartRows.length) return;
+                const allComplete = cartRows.every(name => {
+                    const o = itemOpts.get(name);
+                    return Boolean(o && o.size && o.sugar && o.ice);
+                });
+                checkoutBtn.disabled = !allComplete;
+            };
+
+            const syncNote = () => {
+                if (!noteInput) return;
+                const parts = [];
+                itemOpts.forEach((o, name) => {
+                    const vals = [o.size, o.sugar, o.ice].filter(Boolean);
+                    if (vals.length) parts.push(`${name} (${vals.join(', ')})`);
+                });
+                noteInput.value = parts.join('; ');
+                syncCheckoutLock();
+            };
+
+            const renderPanel = (name) => {
+                activeName = name;
+                if (!panel || !name) { if (panel) panel.style.display = 'none'; return; }
+                if (!itemOpts.has(name)) itemOpts.set(name, { size: '', sugar: '', ice: '' });
+                const cur = itemOpts.get(name);
+                panel.style.display = 'block';
+                if (title) title.textContent = `Tùy chọn: ${name}`;
+                panel.querySelectorAll('.opt-btn').forEach(b => {
+                    const on = cur[b.dataset.group] === b.dataset.val;
+                    b.classList.toggle('btn-dark', on);
+                    b.classList.toggle('text-white', on);
+                    b.classList.toggle('btn-outline-secondary', !on);
+                });
+                syncCheckoutLock();
+            };
+
+            panel?.querySelectorAll('.opt-btn').forEach(b => {
+                b.addEventListener('click', () => {
+                    if (!activeName) return;
+                    const cur = itemOpts.get(activeName) || { size: '', sugar: '', ice: '' };
+                    const g = b.dataset.group;
+                    cur[g] = (cur[g] === b.dataset.val) ? '' : b.dataset.val;
+                    itemOpts.set(activeName, cur);
+                    renderPanel(activeName);
+                    syncNote();
+                });
+            });
+
+            const cartContainer = document.getElementById('cart-items');
+            cartContainer?.addEventListener('click', (e) => {
+                if (e.target.closest('button')) return;
+                const row = e.target.closest('.cart-item');
+                const name = row?.querySelector('h3')?.textContent?.trim();
+                if (name) renderPanel(name);
+            });
+            if (cartContainer) {
+                new MutationObserver(() => {
+                    const names = [...cartContainer.querySelectorAll('.cart-item h3')].map(el => el.textContent.trim()).filter(Boolean);
+                    if (!names.length) {
+                        itemOpts.clear();
+                        activeName = '';
+                        if (panel) panel.style.display = 'none';
+                        return;
+                    }
+                    if (!names.includes(activeName)) {
+                        renderPanel(names[names.length - 1]);
+                    } else {
+                        syncCheckoutLock();
+                    }
+                }).observe(cartContainer, { childList: true });
+            }
+        });
+    </script>
+}

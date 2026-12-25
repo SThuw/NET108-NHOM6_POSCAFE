@@ -117,6 +117,29 @@
 
             <!-- CHÂN GIỎ HÀNG & NÚT ĐẶT MÓN -->
             <div class="kiosk-cart-foot">
+                <div class="mb-2 p-2 rounded border bg-light" id="kiosk-drink-options">
+                    <div class="small fw-semibold mb-1 text-secondary">Tùy chọn khẩu vị (áp dụng nhanh)</div>
+                    <div class="d-flex flex-wrap gap-1 mb-1">
+                        <span class="small text-muted me-1">Size:</span>
+                        <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 opt-btn" data-group="size" data-val="Size S (+0đ)">S</button>
+                        <button type="button" class="btn btn-sm btn-dark py-0 px-2 opt-btn active" data-group="size" data-val="Size M (+5k)">M</button>
+                        <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 opt-btn" data-group="size" data-val="Size L (+10k)">L</button>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1 mb-1">
+                        <span class="small text-muted me-1">Đường:</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 opt-btn" data-group="sugar" data-val="0% đường">0%</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 opt-btn" data-group="sugar" data-val="50% đường">50%</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 opt-btn" data-group="sugar" data-val="70% đường">70%</button>
+                        <button type="button" class="btn btn-sm btn-secondary py-0 px-2 opt-btn active" data-group="sugar" data-val="100% đường">100%</button>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1">
+                        <span class="small text-muted me-1">Đá:</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 opt-btn" data-group="ice" data-val="Không đá">Không</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 opt-btn" data-group="ice" data-val="Ít đá">Ít</button>
+                        <button type="button" class="btn btn-sm btn-secondary py-0 px-2 opt-btn active" data-group="ice" data-val="Đá bình thường">Vừa</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 opt-btn" data-group="ice" data-val="Đá riêng">Riêng</button>
+                    </div>
+                </div>
                 <div class="mb-3">
                     <input type="text" id="kiosk-order-note" class="form-control form-control-sm" placeholder="Ghi chú (ít đá, ít ngọt...)" maxlength="150" />
                 </div>
@@ -136,6 +159,9 @@
                     <strong id="kiosk-total">0 ₫</strong>
                 </div>
 
+                <button type="button" class="btn btn-outline-primary w-100 mb-2 fw-semibold" id="kiosk-vietqr-btn">
+                    Hiện mã VietQR thanh toán
+                </button>
                 <button type="button" class="kiosk-checkout-btn" id="kiosk-checkout-btn" disabled>
                     XÁC NHẬN ĐẶT MÓN
                 </button>
@@ -143,6 +169,49 @@
         </aside>
     </div>
 
+    <!-- Modal VietQR -->
+    <div id="vietqr-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2000;align-items:center;justify-content:center;">
+        <div style="background:#fff;border-radius:16px;padding:20px;max-width:340px;width:92%;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.25);">
+            <h5 class="fw-bold mb-1">Thanh toán VietQR</h5>
+            <p class="small text-muted mb-2">NGUYEN KIM SONG THU - 0937969831</p>
+            <img src="~/images/vietqr-thu.jpg" alt="VietQR thanh toán" style="width:100%;max-width:260px;border-radius:10px;border:1px solid #e5e7eb;" />
+            <div class="mt-2 small fw-semibold text-primary" id="vietqr-amount-text">Vui lòng chuyển đúng số tiền trên giỏ hàng</div>
+            <button type="button" class="btn btn-dark w-100 mt-3" id="vietqr-close-btn">Đóng</button>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const noteInput = document.getElementById('kiosk-order-note');
+            const selected = { size: 'Size M (+5k)', sugar: '100% đường', ice: 'Đá bình thường' };
+            document.querySelectorAll('#kiosk-drink-options .opt-btn').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const g = this.dataset.group;
+                    document.querySelectorAll(`#kiosk-drink-options .opt-btn[data-group="${g}"]`).forEach(b => {
+                        b.classList.remove('active', 'btn-dark', 'btn-secondary');
+                        b.classList.add(g === 'size' ? 'btn-outline-dark' : 'btn-outline-secondary');
+                    });
+                    this.classList.add('active', g === 'size' ? 'btn-dark' : 'btn-secondary');
+                    this.classList.remove(g === 'size' ? 'btn-outline-dark' : 'btn-outline-secondary');
+                    selected[g] = this.dataset.val;
+                    if (noteInput) noteInput.value = `${selected.size} | ${selected.sugar} | ${selected.ice}`;
+                });
+            });
+            const overlay = document.getElementById('vietqr-overlay');
+            document.getElementById('kiosk-vietqr-btn')?.addEventListener('click', () => {
+                const total = document.getElementById('kiosk-total')?.textContent || '0 ₫';
+                const txt = document.getElementById('vietqr-amount-text');
+                if (txt) txt.textContent = `Số tiền cần chuyển: ${total}`;
+                if (overlay) overlay.style.display = 'flex';
+            });
+            document.getElementById('vietqr-close-btn')?.addEventListener('click', () => {
+                if (overlay) overlay.style.display = 'none';
+            });
+            overlay?.addEventListener('click', (e) => {
+                if (e.target === overlay) overlay.style.display = 'none';
+            });
+        })();
+    </script>
     <script src="~/js/kiosk.js" asp-append-version="true"></script>
 </body>
 </html>

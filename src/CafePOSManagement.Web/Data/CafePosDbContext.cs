@@ -80,6 +80,10 @@ public sealed class CafePosDbContext(DbContextOptions<CafePosDbContext> options)
         order.Property(x => x.OrderType).HasMaxLength(50).HasConversion(v => ToOrderType(v), v => FromOrderType(v));
         order.Property(x => x.PaymentMethod).HasMaxLength(50).HasConversion(v => ToPaymentMethod(v), v => FromPaymentMethod(v));
         order.Property(x => x.Status).HasMaxLength(30).IsRequired();
+        order.Property(x => x.PaymentStatus).HasMaxLength(30).HasDefaultValue("Chưa thanh toán").IsRequired();
+        order.Property(x => x.OrderStatus).HasMaxLength(30).HasDefaultValue("Đang pha chế").IsRequired();
+        order.Property(x => x.CardId).HasMaxLength(40).IsUnicode(false);
+        order.HasOne(x => x.Card).WithMany().HasForeignKey(x => x.CardId).OnDelete(DeleteBehavior.SetNull);
         order.Property(x => x.Note).HasMaxLength(500);
         order.Property(x => x.CreatedAt).HasDefaultValueSql("SYSDATETIMEOFFSET()");
         order.Property(x => x.DiscountPercent).HasPrecision(5, 2);
@@ -176,11 +180,16 @@ public sealed class CafePosDbContext(DbContextOptions<CafePosDbContext> options)
         ingredient.HasIndex(x => x.Code).IsUnique();
 
         var recipe = modelBuilder.Entity<ProductRecipe>();
-        recipe.ToTable("ProductRecipes", table => table.HasCheckConstraint("CK_ProductRecipes_Qty", "[QuantityRequired] > 0"));
+        recipe.ToTable("ProductRecipes", table =>
+        {
+            table.HasCheckConstraint("CK_ProductRecipes_Qty", "[QuantityRequired] > 0");
+            table.HasCheckConstraint("CK_ProductRecipes_SizeLQty", "[SizeLQuantityRequired] IS NULL OR [SizeLQuantityRequired] > 0");
+        });
         recipe.HasKey(x => x.Id);
         recipe.Property(x => x.ProductId).HasMaxLength(40).IsUnicode(false).IsRequired();
         recipe.Property(x => x.IngredientId).HasMaxLength(40).IsUnicode(false).IsRequired();
         recipe.Property(x => x.QuantityRequired).HasPrecision(18, 2);
+        recipe.Property(x => x.SizeLQuantityRequired).HasPrecision(18, 2);
         recipe.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
         recipe.HasOne(x => x.Ingredient).WithMany(x => x.Recipes).HasForeignKey(x => x.IngredientId).OnDelete(DeleteBehavior.Restrict);
         recipe.HasIndex(x => new { x.ProductId, x.IngredientId }).IsUnique();

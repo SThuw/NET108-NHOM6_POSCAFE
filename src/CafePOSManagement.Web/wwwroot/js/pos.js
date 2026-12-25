@@ -46,7 +46,7 @@
         // - Từ 3 đến 5 lần: Khách ghé nhiều lần -> Hội viên VIP -> Giảm 10%
         // - Từ 6 lần trở lên: Khách quen thân thiết lâu năm -> Hội viên VVIP -> Giảm 15%
         if (visitCount >= 6) {
-            state.discountCode = "SALE15";
+            state.discountCode = "THANK15";
             vipBadgeText = "Giảm 15% (Hội viên VVIP)";
         } else if (visitCount >= 3) {
             state.discountCode = "SALE10";
@@ -551,27 +551,13 @@
         }
         const kioskReturnBtn = $("#kiosk-modal-return-btn");
         if (kioskReturnBtn) {
-            if (isKioskMode && committed) {
-                kioskReturnBtn.style.display = "";
-                let countdown = 12;
-                const cdSpan = $("#kiosk-countdown");
-                if (cdSpan) cdSpan.textContent = String(countdown);
-                const timer = setInterval(() => {
-                    countdown--;
-                    if (cdSpan) cdSpan.textContent = String(countdown);
-                    if (countdown <= 0) {
-                        clearInterval(timer);
-                        window.location.href = "/Kiosk";
-                    }
-                }, 1000);
-            } else {
-                kioskReturnBtn.style.display = "none";
-            }
+            kioskReturnBtn.style.display = (isKioskMode && committed) ? "" : "none";
         }
         bootstrap.Modal.getOrCreateInstance($("#receipt-modal")).show();
     }
 
-    $("#checkout").addEventListener("click", async () => {
+    let bankPaymentConfirmed = false;
+    async function executeCheckout() {
         if (checkingOut || previewing) return;
         if (!state.cart.size) { notify("Giỏ hàng trống. Vui lòng chọn món trước khi thanh toán."); return; }
         pendingCheckout ||= orderPayload();
@@ -585,7 +571,7 @@
             orderNumber = result.nextOrderNumber;
             $("#order-number").textContent = `Đơn ${orderNumber}`;
             pendingCheckout = null;
-            // Tự động tăng số lần ghé quán cho SĐT khi đặt đơn thành công
+            bankPaymentConfirmed = false;
             if (initialPhone && /^0[0-9]{9}$/.test(initialPhone.trim())) {
                 const p = initialPhone.trim();
                 const vk = `polykafe_visits_${p}`;
@@ -600,6 +586,34 @@
             if (error.rejected) pendingCheckout = null;
             notify(pendingCheckout ? "Chưa xác nhận được kết quả. Giữ nguyên trang và bấm Thử xác nhận lại đơn để tránh tạo trùng." : error.message);
         } finally { checkingOut = false; renderCart(); }
+    }
+
+    $("#checkout").addEventListener("click", async () => {
+        if (checkingOut || previewing) return;
+        if (!state.cart.size) { notify("Giỏ hàng trống. Vui lòng chọn món trước khi thanh toán."); return; }
+        const selectedPay = document.querySelector('input[name="payment"]:checked')?.value || "cash";
+        if (selectedPay === "card" && !bankPaymentConfirmed && $("#vietqr-modal")) {
+            const totalText = $("#total")?.textContent || "0 ₫";
+            if ($("#pos-vietqr-amount")) $("#pos-vietqr-amount").textContent = `Số tiền cần chuyển: ${totalText}`;
+            if ($("#vietqr-waiting")) $("#vietqr-waiting").style.display = "flex";
+            if ($("#vietqr-success")) $("#vietqr-success").style.display = "none";
+            if ($("#confirm-vietqr-paid")) $("#confirm-vietqr-paid").disabled = false;
+            bootstrap.Modal.getOrCreateInstance($("#vietqr-modal")).show();
+            return;
+        }
+        await executeCheckout();
+    });
+
+    $("#confirm-vietqr-paid")?.addEventListener("click", async () => {
+        const btn = $("#confirm-vietqr-paid");
+        if (btn) btn.disabled = true;
+        if ($("#vietqr-waiting")) $("#vietqr-waiting").style.display = "none";
+        if ($("#vietqr-success")) $("#vietqr-success").style.display = "block";
+        bankPaymentConfirmed = true;
+        setTimeout(async () => {
+            bootstrap.Modal.getInstance($("#vietqr-modal"))?.hide();
+            await executeCheckout();
+        }, 700);
     });
     $("#print-receipt").addEventListener("click", async () => {
         if (pendingCheckout || previewing) return;
@@ -609,7 +623,31 @@
         catch (error) { notify(error.message); }
         finally { previewing = false; renderCart(); }
     });
-    $("#print-preview").addEventListener("click", () => window.print());
+    $("#print-preview").addEventListener("click", () => {
+        if (isKioskMode) {
+            bootstrap.Modal.getInstance($("#receipt-modal"))?.hide();
+            const overlay = $("#kiosk-print-overlay");
+            if (overlay) {
+                overlay.style.display = "flex";
+                let s = 5;
+                const cd = $("#kiosk-print-cd");
+                if (cd) cd.textContent = String(s);
+                const t = setInterval(() => {
+                    s--;
+                    if (cd) cd.textContent = String(s);
+                    if (s <= 0) {
+                        clearInterval(t);
+                        window.location.href = "/Kiosk";
+                    }
+                }, 1000);
+            } else {
+                notify("Đã in hóa đơn");
+                setTimeout(() => { window.location.href = "/Kiosk"; }, 5000);
+            }
+            return;
+        }
+        window.print();
+    });
     window.addEventListener("beforeunload", event => {
         if (!loggingOut && !navigatingToManager && (pendingCheckout || state.cart.size)) { event.preventDefault(); event.returnValue = ""; }
     });

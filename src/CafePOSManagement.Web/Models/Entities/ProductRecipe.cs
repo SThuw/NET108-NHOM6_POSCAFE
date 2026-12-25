@@ -21,4 +21,7 @@ public class ProductRecipe
 
     [Range(0.01, 100000, ErrorMessage = "Định lượng phải lớn hơn 0.")]
     public decimal QuantityRequired { get; set; }
+
+    [Range(0.01, 100000, ErrorMessage = "Định lượng Size L phải lớn hơn 0.")]
+    public decimal? SizeLQuantityRequired { get; set; }
 }

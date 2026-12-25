@@ -29,16 +29,19 @@
                 <span>Quầy Thu Ngân &amp; Quản Lý</span>
             </a>
         </div>
-        <!-- 3 BANNER TỰ ĐỘNG CHUYỂN 2.5 GIÂY - KHÔNG CÓ CHỮ HTML ĐÈ LÊN -->
+        <!-- 4 BANNER TỰ ĐỘNG CHUYỂN 2.5 GIÂY - KHÔNG CÓ CHỮ HTML ĐÈ LÊN -->
         <div class="kiosk-banner-slider" id="kiosk-slider">
             <div class="kiosk-slide active">
-                <img src="~/images/kiosk/banner1.png" alt="Combo 1" asp-append-version="true" />
+                <img src="~/images/kiosk/banner1.png" alt="Banner 1" asp-append-version="true" />
             </div>
             <div class="kiosk-slide">
-                <img src="~/images/kiosk/banner2.png" alt="Combo 2" asp-append-version="true" />
+                <img src="~/images/kiosk/banner2.png" alt="Combo 1" asp-append-version="true" />
             </div>
             <div class="kiosk-slide">
-                <img src="~/images/kiosk/banner3.png" alt="Combo 3" asp-append-version="true" />
+                <img src="~/images/kiosk/banner3.png" alt="Combo 2" asp-append-version="true" />
+            </div>
+            <div class="kiosk-slide">
+                <img src="~/images/kiosk/banner4.png" alt="Combo 3" asp-append-version="true" />
             </div>
         </div>
 
@@ -47,6 +50,7 @@
             <span class="kiosk-dot active" onclick="gotoSlide(0)"></span>
             <span class="kiosk-dot" onclick="gotoSlide(1)"></span>
             <span class="kiosk-dot" onclick="gotoSlide(2)"></span>
+            <span class="kiosk-dot" onclick="gotoSlide(3)"></span>
         </div>
 
         <!-- CHỈ ĐỂ 1 NÚT DUY NHẤT: CHẠM ĐỂ GỌI MÓN NGAY -->
@@ -105,7 +109,7 @@
 
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
     <script>
-        // 1. Tự động lướt 3 banner mỗi 2.5 giây
+        // 1. Tự động lướt 4 banner mỗi 5 giây
         let currentSlide = 0;
         const slides = document.querySelectorAll('.kiosk-slide');
         const dots = document.querySelectorAll('.kiosk-dot');
@@ -127,8 +131,8 @@
             showSlide(i);
         }
 
-        // Tự động lướt đều đặn mỗi 2.5 giây (2500ms)
-        let slideInterval = setInterval(nextSlide, 2500);
+        // Tự động lướt đều đặn mỗi 5 giây (5000ms)
+        let slideInterval = setInterval(nextSlide, 5000);
 
         // 2. Xử lý mở Modal chọn Dùng tại bàn / Mang đi
         let selectedOrderMode = 'dinein';

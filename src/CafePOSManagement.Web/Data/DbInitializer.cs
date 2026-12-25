@@ -56,9 +56,9 @@ public static class DbInitializer
             new("p21", "Hồng trà Macchiato", "milktea", 35000, 29000, "/images/menu/hong-tra-macchiato.png"),
             new("p22", "Trà sữa lài", "milktea", null, 25000, "/images/menu/tra-sua-lai.png"),
             // Non-Coffee: Combo Tiết Kiệm (Deal Hời) — OriginalPrice là tổng giá lẻ tham chiếu
-            new("p23", "Combo Bữa Sáng: Cafe Kem Trứng + Bánh Mì Chấm", "combo", 60000, 49000, "/images/kiosk/banner1.png"),
-            new("p24", "Combo Deal Hời: Bánh Cuộn Trà Xanh + Matcha Đá Xay", "combo", 88000, 79000, "/images/kiosk/banner2.png"),
-            new("p25", "Combo Deal Sốc: Trà Sữa Ô Lông + Bánh Croissant Trứng Muối", "combo", 84000, 75000, "/images/kiosk/banner3.png"),
+            new("p23", "Combo Bữa Sáng: Cafe Kem Trứng + Bánh Mì Chấm", "combo", 60000, 49000, "/images/kiosk/banner2.png"),
+            new("p24", "Combo Deal Hời: Bánh Cuộn Trà Xanh + Matcha Đá Xay", "combo", 88000, 79000, "/images/kiosk/banner3.png"),
+            new("p25", "Combo Deal Sốc: Trà Sữa Ô Lông + Bánh Croissant Trứng Muối", "combo", 84000, 75000, "/images/kiosk/banner4.png"),
             // Đồ ăn nhẹ & Bánh mì bổ sung (ảnh lưu tại wwwroot/images/menu)
             new("p26", "Bánh Croissant trứng muối", "snack", 60000, 55000, "/images/menu/croissant-trung-muoi.jpg"),
             new("p27", "Bánh cuộn trà xanh", "snack", 55000, 49000, "/images/menu/banh-cuon-tra-xanh.jpg"),

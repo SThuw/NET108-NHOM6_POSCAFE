@@ -97,7 +97,7 @@ public sealed class InventoryService(CafePosDbContext db)
             .Distinct()
             .ToArray();
 
-        // Lấy công thức pha chế.
+        // Lấy công thức pha chế kèm đơn vị tính để áp dụng hệ số Size L (1.25x cho nguyên liệu pha chế).
         var recipes = await db.ProductRecipes
             .AsNoTracking()
             .Where(x => productIds.Contains(x.ProductId))
@@ -105,7 +105,9 @@ public sealed class InventoryService(CafePosDbContext db)
             {
                 x.ProductId,
                 x.IngredientId,
-                x.QuantityRequired
+                x.QuantityRequired,
+                x.SizeLQuantityRequired,
+                Unit = x.Ingredient != null ? x.Ingredient.Unit : string.Empty
             })
             .ToListAsync(ct);
 
@@ -123,16 +125,25 @@ public sealed class InventoryService(CafePosDbContext db)
                 string.Join(", ", productsWithoutRecipe));
         }
 
-        // Tổng hợp lượng nguyên liệu cần dùng.
+        // Tổng hợp lượng nguyên liệu cần dùng (Size M = 1.0x, Size L = 1.25x cho g/ml).
         var requiredIngredients = new Dictionary<string, decimal>();
+        var orderNote = order.Note ?? string.Empty;
 
         foreach (var item in orderItems)
         {
+            var isSizeL = orderNote.Contains($"{item.ProductName} (Size L", StringComparison.OrdinalIgnoreCase);
+
             foreach (var recipe in recipes.Where(
                 x => x.ProductId == item.ProductId))
             {
-                var required =
-                    recipe.QuantityRequired * item.Quantity;
+                var unitLower = recipe.Unit.Trim().ToLowerInvariant();
+                var isCountUnit = unitLower is "cái" or "hộp" or "gói" or "cặp" or "quả" or "lát";
+                var multiplier = (isSizeL && !isCountUnit) ? 1.25m : 1.0m;
+                var perUnitQty = isSizeL
+                    ? (recipe.SizeLQuantityRequired ?? Math.Round(recipe.QuantityRequired * multiplier, 0, MidpointRounding.AwayFromZero))
+                    : recipe.QuantityRequired;
+
+                var required = perUnitQty * item.Quantity;
 
                 if (required <= 0)
                     throw new InvalidOperationException(

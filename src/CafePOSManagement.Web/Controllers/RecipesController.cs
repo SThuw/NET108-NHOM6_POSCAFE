@@ -366,7 +366,7 @@ public sealed class RecipesController(CafePosDbContext db) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateQuantity(int id, string productId, string quantityRequiredRaw)
+    public async Task<IActionResult> UpdateQuantity(int id, string productId, string quantityRequiredRaw, string? sizeLQuantityRaw = null, bool autoSizeL = true)
     {
         if (string.IsNullOrWhiteSpace(productId))
             return NotFound();
@@ -388,11 +388,27 @@ public sealed class RecipesController(CafePosDbContext db) : Controller
             return RedirectToAction(nameof(Manage), new { productId });
         }
 
+        decimal? sizeLQty = null;
+        if (!autoSizeL && !string.IsNullOrWhiteSpace(sizeLQuantityRaw))
+        {
+            if (!TryParseQuantity(sizeLQuantityRaw, unit, out var parsedL, out var qtyLError))
+            {
+                TempData["RecipeError"] = $"Size L: {qtyLError}";
+                return RedirectToAction(nameof(Manage), new { productId });
+            }
+            sizeLQty = parsedL;
+        }
+
         recipeItem.QuantityRequired = quantity;
+        recipeItem.SizeLQuantityRequired = sizeLQty;
         await db.SaveChangesAsync();
 
         var ingredientName = recipeItem.Ingredient?.Name ?? recipeItem.IngredientId;
-        TempData["RecipeNotice"] = $"Đã cập nhật định lượng \"{ingredientName}\" thành {quantity:0.##} {unit}.".Trim();
+        var warnStock = (recipeItem.Ingredient is not null && quantity > recipeItem.Ingredient.StockQuantity)
+            ? $" (Cảnh báo: vượt tồn kho hiện tại {recipeItem.Ingredient.StockQuantity:N0} {unit})"
+            : string.Empty;
+        var sizeLText = sizeLQty.HasValue ? $" | Size L: {sizeLQty.Value:0.##} {unit}" : " | Size L: tự động ×1.25";
+        TempData["RecipeNotice"] = $"Đã cập nhật \"{ingredientName}\": Size M {quantity:0.##} {unit}{sizeLText}{warnStock}.".Trim();
 
         return RedirectToAction(nameof(Manage), new { productId });
     }
